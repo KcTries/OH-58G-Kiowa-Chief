@@ -1,0 +1,37 @@
+Material/Brass Mono Comfortable Additive.mat.meta:guid: 55c4f4890005afa4abe5bbed789a3580
+Material/Brass Mono Comfortable Material.mat.meta:guid: 9458681c2acb52746add42a0e9c74757
+Material/Brass Mono Cozy Material.mat.meta:guid: 4cebced1cbd5dc44aa1c402974c6bbbb
+Material/Brass Mono Regular Additive.mat.meta:guid: 7dfdedd29178aa84597a097b23aba004
+Material/Brass Mono Regular Thicker Additive.mat.meta:guid: 9a62cc3f3f64cbd439379ab869b653f0
+Material/Brass Mono Regular Thicker.mat.meta:guid: fac65e41e5fc63f4c9e88f51ec0d0dc1
+Material/SpaceMono-Regular SDF Additive.mat.meta:guid: 778b0685757ec1744b0da42ee1d8b5e8
+Material/Text_additive.mat.meta:guid: c5b22294977bfff49904048986c9528f
+Material/additive_masked.mat.meta:guid: 82ff4a136e57e9b44861ff2c860e8be9
+Material/tacScreenDisplay.mat.meta:guid: fef5dabbc23553c4c8d88dcd1a748ae6
+MonoBehaviour/Brass Mono Comfortable.asset.meta:guid: 61ff625e93adc5b4ea07879beb47d936
+MonoBehaviour/Brass Mono Cozy.asset.meta:guid: 45b74837468a8d54196b8f4be7a2ec46
+MonoBehaviour/Brass Mono Regular.asset.meta:guid: 61acae5b3cbcff54180c44d74e48bb9e
+MonoBehaviour/SpaceMono-Regular SDF.asset.meta:guid: 728f7558fec1c5c4abc3ac5bd585e8ae
+RenderTexture/BootVideo.renderTexture.meta:guid: f1723798b659ee44b8962f4d4dcbc887
+RenderTexture/TacScreenRenderer.renderTexture.meta:guid: 6a4c1e7edce9cc843bb01caac077182c
+RenderTexture/TargetWindowRender.renderTexture.meta:guid: e14eb0b94848a684b9e85dac2a0ff0d8
+Resources/missionimages/01. Convoy Attack.asset.meta:guid: 9e737d9897cfd59468e83b14a6a67ea3
+Resources/stylesystem/labels/tacscreen/TacScreen_ImageMainColor.asset.meta:guid: 272cb09225dc52b498cdb0bea14e3fbd
+Resources/stylesystem/labels/tacscreen/TacScreen_TextMainColor.asset.meta:guid: 74a1b0ddff1e999409309948dee819a3
+Resources/stylesystem/labels/tacscreen/TacScreen_TextSecondaryColor.asset.meta:guid: 5c380428c829eaf43bca29acb8f38c27
+Resources/tacscreen/boot/sequences/Default.asset.meta:guid: 25e40a3c8e0dc384b9406e4bb3ef4437
+Resources/tacscreen/boot/videos/AttackHelo1_Bootvideo.webm.meta:guid: 37f251bbb97d3084a94acf752c0a3818
+Resources/tacscreen/boot/videos/UtilityHelo1_Bootvideo.webm.meta:guid: 050b5b9658d145845b528912398d36f2
+Sprite/AttackHelo1_frontDiagram.asset.meta:guid: f75cff795657c0246808a79f71516416
+Sprite/CircleVeryThick.asset.meta:guid: 40e26dfeaa2990f48b013ee29cfb32e3
+Sprite/TSDOverlay.asset.meta:guid: bda100c0cfc3ee240a5610aa91129664
+Sprite/UtilityHelo1_front_ortho.asset.meta:guid: 264406008074fbd43aa262cc3a2feb4d
+Sprite/engStatusDial.asset.meta:guid: d46dcf0f3f960c144a0060c6b9f6ec88
+Sprite/exclusionCircle.asset.meta:guid: e789ec24830d2fb43b685f1cc709332c
+Sprite/hudIcon_sam_friendly.asset.meta:guid: 04245a14f781d6e42a8af6a2a28301d6
+Sprite/mapIcon_parachute.asset.meta:guid: 646e5959b424d2248b374991a495bf58
+Sprite/mapIcon_view.asset.meta:guid: d87c704b1c64d78408c63176a23fc416
+Sprite/restrictionsIcon.asset.meta:guid: 2b23f7697ffbafe49a4d35d823c7e805
+Sprite/stick-arrow.asset.meta:guid: 6ed5c0fba989f7e4eab53c56c74ce905
+Sprite/waterline.asset.meta:guid: 7496a4990b9336d438dc0f77ef88c002
+Sprite/weaponIcon_agm_heavy.asset.meta:guid: 4ca973dc419cdc043935ec448b32acd1

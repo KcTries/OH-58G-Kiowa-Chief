@@ -1,0 +1,3 @@
+# rc.sh <dir under work> specs... : render painted cockpit, two Blenders
+B="/c/Program Files (x86)/Steam/steamapps/common/Blender/blender.exe"; cd /c/Users/user/Desktop/KiowaMod/blender; W="C:\\Users\\user\\Desktop\\KiowaMod\\work\\$1"; shift; O=(--tex='C:\Users\user\Desktop\KiowaMod\work\texprev'); L=(); for s in "$@"; do case $s in --*) O+=("$s");; *) L+=("$s");; esac; done
+for k in 0 1; do Q=(); for i in "${!L[@]}"; do [ $((i%2)) = $k ] && Q+=("${L[$i]}"); done; [ ${#Q[@]} -gt 0 ] && timeout 200 "$B" -b --python-exit-code 1 -P kfp.py -- "$W" 'C:\Users\user\Desktop\KiowaMod\work\fpt' "${Q[@]}" "${O[@]}" </dev/null 2>&1 | grep -E "Error|line [0-9]+, in" & done; wait; echo rendered

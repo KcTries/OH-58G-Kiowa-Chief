@@ -1,0 +1,7 @@
+// what the "groundEquipment" list of an aircraft prefab holds, and every collider with its layer / on-off state
+const fs=require('fs');const t=fs.readFileSync(process.argv[2],'utf8').split(/^--- /m);const o={};for(const d of t){const m=d.match(/^!u!(\d+) &(-?\d+)/);if(m)o[m[2]]={c:m[1],d}}
+const name=g=>(o[g]?.d.match(/m_Name: (.*)/)||[,'?'])[1].trim(),goOf=c=>(o[c]?.d.match(/m_GameObject: \{fileID: (-?\d+)/)||[])[1];
+const tr={};for(const k in o)if(o[k].c==='4'||o[k].c==='224')tr[goOf(k)]=k;const par=g=>{const f=(o[tr[g]]?.d.match(/m_Father: \{fileID: (-?\d+)/)||[])[1];return f&&f!=='0'?goOf(f):null};
+const path=g=>{let s=name(g),p=par(g),n=0;while(p&&n++<20){s=name(p)+'/'+s;p=par(p)}return s};const act=g=>{let p=g;while(p){if(/m_IsActive: 0/.test(o[p].d))return false;p=par(p)}return true};const lay=g=>(o[g].d.match(/m_Layer: (\d+)/)||[])[1];
+const ge=new Set();for(const k in o){const m=o[k].d.match(/\n  groundEquipment:((?:\r?\n  - .*)*)/);if(m)for(const x of m[1].matchAll(/fileID: (-?\d+)/g)){ge.add(x[1]);console.log('EQUIP',path(x[1]),'active',act(x[1]),'layer',lay(x[1]),(o[tr[x[1]]]?.d.match(/m_LocalPosition: .*/)||[])[0])}}
+for(const k in o)if(['64','65','135','136'].includes(o[k].c)){const g=goOf(k);console.log('COL',({64:'mesh',65:'box',135:'sphere',136:'capsule'})[o[k].c],path(g),'layer',lay(g),act(g)?'':'OBJECT-OFF',/m_Enabled: 0/.test(o[k].d)?'disabled':'',/m_IsTrigger: 1/.test(o[k].d)?'trigger':'')}

@@ -1,0 +1,2 @@
+B="/c/Program Files (x86)/Steam/steamapps/common/Blender/blender.exe"; cd /c/Users/user/Desktop/KiowaMod/blender; S=$(date +%s); K=${K:-"c_pos c_nrm c_reg c_duv c_bev c_edge c_ao"}
+for k in $K; do ( timeout 280 "$B" -b --python-exit-code 1 -P kgeo_maps.py -- "C:\\Users\\user\\Desktop\\KiowaMod\\work\\${1:-fpt}" $k </dev/null 2>&1 | grep -E "GEO|Error|line [0-9]+, in" | sed "s/^/$k $(( $(date +%s)-S ))s /"; echo "$k done $(( $(date +%s)-S ))s" ) & done; wait

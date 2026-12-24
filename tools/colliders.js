@@ -1,0 +1,12 @@
+// colliders.js <prefab> [name filter] : every collider with layer, trigger flag and its box in the prefab root's space (root position left out)
+const fs=require('fs');const t=fs.readFileSync(process.argv[2],'utf8').replace(/\r/g,'').split(/^--- /m);const o={};for(const d of t){const m=d.match(/^!u!(\d+) &(-?\d+)/);if(m)o[m[2]]={c:m[1],d}}
+const V=(d,k)=>{const m=d.match(new RegExp(k+': \\{x: (.*?), y: (.*?), z: (.*?)(?:, w: (.*?))?\\}'));return m?m.slice(1).filter(x=>x!==undefined).map(Number):null};
+const go={},tr={};for(const k in o){const x=o[k];if(x.c==='4'){const g=(x.d.match(/m_GameObject: \{fileID: (-?\d+)/)||[])[1];tr[k]={g,p:(x.d.match(/m_Father: \{fileID: (-?\d+)/)||[])[1],t:V(x.d,'m_LocalPosition'),r:V(x.d,'m_LocalRotation'),s:V(x.d,'m_LocalScale')};go[g]=k}}
+const rot=(q,v)=>{const [x,y,z,w]=q,[a,b,c]=v;const tx=2*(y*c-z*b),ty=2*(z*a-x*c),tz=2*(x*b-y*a);return[a+w*tx+y*tz-z*ty,b+w*ty+z*tx-x*tz,c+w*tz+x*ty-y*tx]};
+const up=(k,v)=>{while(k&&tr[k]){const T=tr[k];if(!T.p||T.p==='0'||!tr[T.p])return v;v=rot(T.r,v.map((a,i)=>a*T.s[i])).map((a,i)=>a+T.t[i]);k=T.p}return v};
+const nm=g=>(o[g].d.match(/m_Name: (.*)/)||[])[1],path=k=>k&&tr[k]?path(tr[k].p)+'/'+nm(tr[k].g):'';
+for(const k in o){const x=o[k];if(!['64','65','135','136'].includes(x.c))continue;const g=(x.d.match(/m_GameObject: \{fileID: (-?\d+)/)||[])[1],T=go[g];if(!T)continue;const p=path(T);if(process.argv[3]&&!p.includes(process.argv[3]))continue;
+let c=V(x.d,'m_Center')||[0,0,0],h=[0,0,0];if(x.c==='65')h=V(x.d,'m_Size').map(a=>a/2);else if(x.c!=='64'){const r=+x.d.match(/m_Radius: (.*)/)[1];h=[r,r,r];if(x.c==='136'){const H=+x.d.match(/m_Height: (.*)/)[1]/2,D=+x.d.match(/m_Direction: (.*)/)[1];h[D]=Math.max(r,H)}}
+const lo=[9e9,9e9,9e9],hi=[-9e9,-9e9,-9e9];for(let i=0;i<8;i++){const v=up(T,c.map((a,j)=>a+(i>>j&1?1:-1)*h[j]));for(let j=0;j<3;j++){lo[j]=Math.min(lo[j],v[j]);hi[j]=Math.max(hi[j],v[j])}}
+console.log({64:'mesh',65:'box',135:'sphere',136:'capsule'}[x.c].padEnd(7),'layer',(o[g].d.match(/m_Layer: (\d+)/)||[])[1].padStart(2),/m_IsTrigger: 1/.test(x.d)?'TRIGGER':'solid  ',/m_IsActive: 0/.test(o[g].d)||/m_Enabled: 0/.test(x.d)?'off':'on ',p,x.c==='64'?'(mesh)':'x '+lo[0].toFixed(2)+'..'+hi[0].toFixed(2)+' y '+lo[1].toFixed(2)+'..'+hi[1].toFixed(2)+' z '+lo[2].toFixed(2)+'..'+hi[2].toFixed(2))}
+if(process.argv[4])for(const n of process.argv[4].split(','))for(const k in tr)if(nm(tr[k].g).startsWith(n))console.log('point',path(k),up(k,[0,0,0]).map(a=>a.toFixed(3)).join(' '));

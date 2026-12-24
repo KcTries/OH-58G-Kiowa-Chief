@@ -1,0 +1,2 @@
+// node ground.js '{..}' : rotor push on the ground at full rotor speed, skids down, for a few collective settings (1 = carries a 1650 kg Kiowa)
+const s=require('./flightsim.js');Object.assign(s.H.kiowa,JSON.parse(process.argv[2]||'{}'));const o=[];for(const c of [0,.05,.1,.2,.3,.4]){const x=new s.Heli(s.H.kiowa);x.alt=1;let t=0,w=0;for(let i=0;i<900;i++){const r=x.step(s.Rx(0),[0,0,c]);if(i>=840)t+=r.th/60;w=x.w/x.wn}o.push((c*100)+'%: '+(t/1650/9.81).toFixed(2)+(w<.97?' rpm '+(w*100).toFixed(0):''))}console.log('on the ground, lift / weight  '+o.join('  '));

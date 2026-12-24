@@ -1,0 +1,9 @@
+// node make_master_arm.js : the Master Arm HUD symbols, white on opaque black like the game's own HUD icons (the HUD adds light, so black = nothing) -> plugin/hud/master_{arm,safe}.png
+const fs=require('fs'),{execFileSync}=require('child_process');const P='C:/Users/user/Desktop/KiowaMod/',R='C:/Users/user/Desktop/NuclearOptionAssetRipperOutput_035/AssetRipper_export_0351/ExportedProject/Assets/Font/regular.otf';
+const body='M128 10 C138 22 141 32 141 44 L141 66 L168 92 L168 104 L141 97 L141 118 L160 134 L160 146 L96 146 L96 134 L115 118 L115 97 L88 104 L88 92 L115 66 L115 44 C115 32 118 22 128 10 Z';
+const word=(t,c)=>`<text x="128" y="235" font-size="80" text-anchor="middle" fill="${c}" stroke="${c}" stroke-width="2.5">${t}</text>`;
+const S={arm:`<path d="${body}" fill="#fff"/><rect x="34" y="166" width="188" height="84" rx="8" fill="#fff"/>${word('ARM','#000')}`,
+ safe:`<path d="${body}" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/><path d="M62 140 L194 18" stroke="#000" stroke-width="28"/><path d="M62 140 L194 18" stroke="#fff" stroke-width="9" stroke-linecap="round"/><rect x="25" y="169" width="206" height="78" rx="8" fill="none" stroke="#fff" stroke-width="7"/>${word('SAFE','#fff')}`};
+for(const k in S){const f=P+'work/hud/ma_'+k+'.html';fs.writeFileSync(f,`<style>@font-face{font-family:B;src:url(file:///${R})}body{margin:0;background:#000}</style><svg width="256" height="256" font-family="B" style="display:block">${S[k]}</svg>`);
+ execFileSync('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',['--headless=new','--disable-gpu','--allow-file-access-from-files','--hide-scrollbars','--window-size=256,256','--virtual-time-budget=3000','--user-data-dir='+P+'work/hud/prof','--screenshot='+P+'plugin/hud/master_'+k+'.png','file:///'+f],{stdio:'ignore',timeout:40000})}
+fs.rmSync(P+'work/hud/prof',{recursive:true,force:true});

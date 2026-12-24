@@ -1,0 +1,15 @@
+# Everything is ignored unless listed here. Renders, backups, reference photos, game exports and built files stay on the PC.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/blender/
+!/plugin/
+!/share/
+!/tools/
+!/unity/
+__pycache__/
+/plugin/bin/
+/plugin/obj/
+/share/*.zip
+*.blend1

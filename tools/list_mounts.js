@@ -1,0 +1,6 @@
+// node list_mounts.js [filter] : every vanilla WeaponMount with its names, ammo, mass, prefab and weapon info
+const fs=require('fs'),path=require('path');const A='C:/Users/user/Desktop/BlueprinterEditor_035/Blueprinter-Editor-0.35/Assets/Blueprinter/_donotship/';
+const G={};for(const d of ['MonoBehaviour','GameObject'])for(const f of fs.readdirSync(A+d))if(f.endsWith('.meta')){const m=/guid: (\w+)/.exec(fs.readFileSync(A+d+'/'+f,'utf8'));if(m)G[m[1]]=d+'/'+f.replace('.meta','')}
+const g=(t,k)=>{const m=new RegExp('^  '+k+': (.*)$','m').exec(t);return m?m[1].trim():''},gu=s=>/guid: (\w+)/.exec(s)?.[1];const flt=new RegExp(process.argv[2]||'.','i');const infos={};
+for(const f of fs.readdirSync(A+'MonoBehaviour').filter(f=>f.endsWith('.asset'))){const t=fs.readFileSync(A+'MonoBehaviour/'+f,'utf8').replace(/\r/g,'');if(!/^  mountName:/m.test(t))continue;
+ const ig=gu(g(t,'info')),it=G[ig]?fs.readFileSync(A+G[ig],'utf8').replace(/\r/g,''):'';const l=[f.replace('_PLACEHOLDER.asset',''),g(t,'mountName'),'json='+g(t,'jsonKey'),'ammo='+g(t,'ammo'),'mass='+g(t,'mass'),'empty='+g(t,'emptyMass'),'dis='+g(t,'disabled'),'prefab='+path.basename(G[gu(g(t,'prefab'))]||'-').replace('_PLACEHOLDER.prefab',''),'info='+path.basename(G[ig]||'-').replace('_PLACEHOLDER.asset',''),'"'+g(it,'weaponName')+'/'+g(it,'shortName')+'"'].join(' | ');if(flt.test(l))console.log(l)}
