@@ -962,8 +962,11 @@ public static class KiowaBuild
         Part(np["nose"], 70f, 0f, 0.069f, none, null, P(cockpit), 40000f, Skin(np["nose"]));
         foreach (var s in new[] { "L", "R" }) Part(canopies[s], 15f, 0f, 0.023f, none, null, P(cockpit), 12000f, R(doorParts[s]));
         Part(aft, 80f, 0f, 0.115f, none, null, rootPart, 90000f, Skin(aft));
-        Part(np["cowl_F"], 25f, 0f, 0.069f, none, null, rootPart, 15000f, Skin(np["cowl_F"]));
-        Part(np["cowl_A"], 15f, 0f, 0.046f, none, null, aftPart, 15000f, Skin(np["cowl_A"]));
+        // the covers' mounts hold about 140 g, between the Ibis's and the Chicane's intakes for their weight (four to seven times that before: no crash ever tore them off)
+        Part(np["cowl_F"], 25f, 0f, 0.069f, none, null, rootPart, 3500f, Skin(np["cowl_F"]));
+        Part(np["cowl_A"], 15f, 0f, 0.046f, none, null, aftPart, 2100f, Skin(np["cowl_A"]));
+        // thin covers, not the armoured cabin wall they were copied from: the Chicane's intake values
+        foreach (var n in new[] { "cowl_F", "cowl_A" }) Set(P(np[n]), so => { F(so, "armorProperties.pierceArmor", 70f); F(so, "armorProperties.blastArmor", 80f); F(so, "armorProperties.blastTolerance", 5f); });
         Part(engine, 120f, 0f, 0.046f, none, null, aftPart, 25000f); Brace(engine, rootPart, 15000f);
         Part(exhaust, 10f, 0f, 0.023f, none, null, P(engine), 10000f, R(exhaust));
         Part(np["jammer"], 8f, 0f, 0.023f, none, null, aftPart, 8000f, Skin(np["jammer"]));
@@ -1160,7 +1163,7 @@ public static class KiowaBuild
         int n = 0; var bad = new List<string>();
         foreach (var t in root.GetComponentsInChildren<Transform>(true))
         {
-            var mf = t.GetComponent<MeshFilter>(); if (mf == null || mf.sharedMesh == null || t.name.StartsWith("segment") || !nodes.TryGetValue(mf.sharedMesh.name, out var node) || node.GetComponent<MeshFilter>()?.sharedMesh != mf.sharedMesh) continue;
+            var mf = t.GetComponent<MeshFilter>(); if (mf == null || mf.sharedMesh == null || t.name.StartsWith("segment") || !nodes.TryGetValue(mf.sharedMesh.name, out var node) || node.GetComponent<MeshFilter>()?.sharedMesh != mf.sharedMesh && !mf.sharedMesh.name.EndsWith("_lod1")) continue;
             if (node.position.magnitude < 0.001f && t != root) continue;                     // shared pieces modelled around zero (weapon adapters, end pylons, flare buckets, tail blades): placed by their own code
             n++; var d = (t.position - root.position) - node.position; if (d.magnitude > 0.01f) bad.Add(PathOf(t) + " off by " + d.ToString("F2"));
         }
@@ -1182,11 +1185,19 @@ public static class KiowaBuild
         g.SetLODs(new[] { new LOD(0.04f, near), new LOD(0.001f, far) });
         g.localReferencePoint = localCentre; g.size = LodSize;
     }
+    // The game's "LOD" material has no colour of its own: it shows the colour stored in the mesh, and white when there is none (the Chicane stores 8, 8, 8, the Ibis 30, 30, 30).
+    // Ours is the mean of the four liveries, measured in linear light as the shader reads it.
+    static readonly Color32 LodPaint = new Color32(16, 15, 11, 255);
+    static Mesh Painted(Mesh shell)
+    {
+        var m = Object.Instantiate(shell); m.name = shell.name; m.colors32 = Enumerable.Repeat(LodPaint, m.vertexCount).ToArray();
+        var path = Mod + "/Model/" + m.name + "_painted.asset"; AssetDatabase.DeleteAsset(path); AssetDatabase.CreateAsset(m, path); return m;
+    }
     static Transform LodShell(string name, Transform parent)
     {
         var t = new GameObject(name + "_lod1").transform; t.SetParent(parent, false);
         t.gameObject.layer = parent.gameObject.layer;
-        t.gameObject.AddComponent<MeshFilter>().sharedMesh = M(name + "_lod1");
+        t.gameObject.AddComponent<MeshFilter>().sharedMesh = name == "canopy" ? M(name + "_lod1") : Painted(M(name + "_lod1"));
         t.gameObject.AddComponent<MeshRenderer>().sharedMaterial = mats[name == "canopy" ? "Mirror" : "LOD"];
         return t;
     }

@@ -24,7 +24,7 @@ public static partial class KiowaPlay
     static void Set(object o, string n, object v) => o.GetType().GetField(n, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).SetValue(o, v);
     static Material[] packed = new Material[0];
     static object HarmonyField(object o, string n) => o.GetType().GetField(n, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).GetValue(o);
-    static bool Env(string n) => Environment.GetEnvironmentVariable(n) == "1";
+    static bool keepLayers; static bool Env(string n) => Environment.GetEnvironmentVariable(n) == "1";
     // the level: the game's own collision table, air, wind, water and the job system that applies air forces
     static void Level()
     {
@@ -72,7 +72,7 @@ public static partial class KiowaPlay
         Call(ac, "SetComplexPhysics"); Call(ac, "SetGear", LandingGear.GearState.LockedExtended); ac.rb.interpolation = RigidbodyInterpolation.Interpolate; foreach (var p in ac.pilots) Call(p, "TogglePilotVisibility", false);
         c.load = ac.GetAircraftParameters().DefaultPlayerLoadout.mounts.ToArray(); int mi = Array.FindIndex(ac.weaponManager.hardpointSets, h => h.name == "Mast"); for (int i = 0; i < c.load.Length; i++) if (i == mi ? !sight : !arms) c.load[i] = Loadout.Mount.Empty;
         c.Arm(); foreach (var ft in go.GetComponentsInChildren<FuelTank>()) Call(ft, "Refuel", fuel); Call(ac.weaponManager, "InitializeWeaponManager");
-        c.all = ts; c.slot = cases.Count; foreach (var t in ts) t.gameObject.layer = 15; c.bodies = ts.Select(t => t.GetComponent<Rigidbody>()).Where(b => b != null).ToList(); Call(ac, "OpenCanopies"); Call(ac, "ShowGroundEquipment"); var C = c.Balance(out var M); foreach (var g in c.bodies.SelectMany(b => b.GetComponentsInChildren<LandingGear>())) { var hg = (Transform)g.GetType().GetField("gearHinge", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(g); if (cases.Count == 0) sb.AppendLine("gear " + hg.name + " enabled " + g.enabled + " state " + ac.gearState + " hinge angle x " + hg.localEulerAngles.x.ToString("R") + " parent " + (hg.parent ? hg.parent.name : "none")); } c.line = " mass " + M.ToString("0") + " balance " + C.ToString("F2") + " :"; cases.Add(c);
+        c.all = ts; c.slot = cases.Count; if (!keepLayers) foreach (var t in ts) t.gameObject.layer = 15; c.bodies = ts.Select(t => t.GetComponent<Rigidbody>()).Where(b => b != null).ToList(); Call(ac, "OpenCanopies"); Call(ac, "ShowGroundEquipment"); var C = c.Balance(out var M); foreach (var g in c.bodies.SelectMany(b => b.GetComponentsInChildren<LandingGear>())) { var hg = (Transform)g.GetType().GetField("gearHinge", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(g); if (cases.Count == 0) sb.AppendLine("gear " + hg.name + " enabled " + g.enabled + " state " + ac.gearState + " hinge angle x " + hg.localEulerAngles.x.ToString("R") + " parent " + (hg.parent ? hg.parent.name : "none")); } c.line = " mass " + M.ToString("0") + " balance " + C.ToString("F2") + " :"; cases.Add(c);
         if (cases.Count == 1 || name.StartsWith("PACK") || name.StartsWith("NO UN")) foreach (var b in c.bodies) sb.AppendLine("  " + name + " body " + b.name + " " + b.mass + " kg centre " + c.root.InverseTransformPoint(b.worldCenterOfMass).ToString("F2") + " inertia " + b.inertiaTensor.ToString("F0") + " colliders " + b.GetComponentsInChildren<Collider>(true).Length + " joints " + string.Join(",", b.GetComponents<Joint>().Select(j => (j.connectedBody ? j.connectedBody.name : "WORLD") + " " + j.breakForce.ToString("0"))));
     }
     static void Tick()
@@ -80,7 +80,7 @@ public static partial class KiowaPlay
         try
         {
             if (!EditorApplication.isPlaying) return;
-            if (Env("KIOWA_CREW")) { CrewTest(); return; } if (Env("KIOWA_AI")) { AITest(); return; } if (Env("KIOWA_TAIL")) { TailTest(); return; } if (Env("KIOWA_DOORS")) { DoorTest(); return; } if (Env("KIOWA_RACKS")) { RackTest(); return; }
+            if (Env("KIOWA_CREW")) { CrewTest(); return; } if (Env("KIOWA_AI")) { AITest(); return; } if (Env("KIOWA_TAIL")) { TailTest(); return; } if (Env("KIOWA_DOORS")) { DoorTest(); return; } if (Env("KIOWA_RACKS")) { RackTest(); return; } if (Env("KIOWA_BREAK")) { BreakTest(); return; }
             if (step == 0)
             {
                 step = 1; Assets(); Level(); Mods(); { var fr = Environment.GetEnvironmentVariable("KIOWA_FPS"); Application.targetFrameRate = string.IsNullOrEmpty(fr) ? 75 : int.Parse(fr); QualitySettings.vSyncCount = 0; Time.maximumDeltaTime = .1f; } Physics.simulationMode = SimulationMode.FixedUpdate; Physics.gravity = new Vector3(0, -9.81f, 0); Physics.defaultMaxAngularSpeed = Env("KIOWA_W50") ? 50 : 14; if (Env("KIOWA_FAR")) { var far = new Vector3(-28416, -640, 17856); var gr = GameObject.Find("ground"); gr.transform.position += far; Base += far; Physics.SyncTransforms(); } Physics.autoSyncTransforms = false; Time.fixedDeltaTime = 1f / 60;

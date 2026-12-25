@@ -19,7 +19,7 @@ namespace KiowaMod
     public sealed class Plugin : BaseUnityPlugin
     {
         public const string Guid = "kiowa.oh58d";
-        public const string Version = "0.2.0";
+        public const string Version = "0.2.2";
         public const string JsonKey = "OH58D_Kiowa";
         internal static ManualLogSource Log;
 
@@ -59,6 +59,81 @@ namespace KiowaMod
                 foreach (var gear in part.GetComponentsInChildren<LandingGear>(true)) { var p = partRef(gear); if (p != null && p.rb != null) p.rb.maxAngularVelocity = Room; }
             }
         }
+    }
+
+    // The doghouse covers sit boxed in on top of the airframe: once their mounts let go they stayed exactly where they were. A cover that comes loose is
+    // thrown off to one side, tumbling, low enough to stay under the blades, and passes its neighbours until it is clear of them.
+    [HarmonyPatch(typeof(UnitPart), "OnJointBreak")]
+    internal static class CowlingMountBreaks { private static void Postfix(UnitPart __instance) => LooseCowling.Release(__instance); }
+
+    [HarmonyPatch(typeof(AeroPart), nameof(AeroPart.Break))]
+    internal static class CowlingBreaksOff { private static void Postfix(AeroPart __instance) => LooseCowling.Release(__instance); }      // other players' and distant aircraft: no joints there
+
+    internal sealed class LooseCowling : MonoBehaviour
+    {
+        private const float Side = 4.5f, Up = 1.5f, Back = 1f, Roll = 3f, Clear = 0.35f, Step = 0.1f; private const int Tries = 30;      // m/s, rad/s, s
+        private readonly List<(Collider, Collider)> passing = new List<(Collider, Collider)>();
+
+        // what boxes a cover in from the sides. The airframe below stays solid: in a hard landing the cover would otherwise fall through it.
+        private static readonly string[] Beside = { "cowl_F", "cowl_A", "engine", "exhaust", "rotorhub", "jammer" };
+
+        public static void Release(UnitPart part)
+        {
+            if (part.name != "cowl_F" && part.name != "cowl_A" || !(part.parentUnit is Aircraft ac) || !Plugin.IsKiowa(ac) || part.rb == null || part.rb == ac.rb || part.GetComponent<LooseCowling>() != null) return;
+            part.gameObject.AddComponent<LooseCowling>().Throw(part, ac);
+        }
+
+        private void Throw(UnitPart part, Aircraft ac)
+        {
+            var mine = GetComponentsInChildren<Collider>(true);
+            foreach (var other in ac.partLookup)
+            {
+                if (other == null || other == part || Array.IndexOf(Beside, other.name) < 0) continue;
+                foreach (var c in other.GetComponents<Collider>()) foreach (var m in mine) if (c != m && !c.isTrigger && !m.isTrigger) { Physics.IgnoreCollision(m, c, true); passing.Add((m, c)); }
+            }
+            InvokeRepeating(nameof(Restore), Clear, Step);
+            var body = ac.transform; var carried = ac.rb.GetPointVelocity(transform.position);
+            var own = part.rb.linearVelocity - carried;
+            if (Vector3.Dot(own, body.up) > -1f && (Vector3.Dot(own, body.up) > 3f || Mathf.Abs(Vector3.Dot(own, body.right)) > 3f)) return;      // already on its way out: thrown by the owner's game, or by a blast
+            Push(part, ac);
+        }
+
+        private void Push(UnitPart part, Aircraft ac)
+        {
+            var body = ac.transform; float side = UnityEngine.Random.value < .5f ? -1f : 1f;
+            part.rb.linearVelocity = ac.rb.GetPointVelocity(transform.position) + body.right * (side * Side) + body.up * Up - body.forward * Back;
+            part.rb.angularVelocity = ac.rb.angularVelocity - body.forward * (side * Roll) + body.up * UnityEngine.Random.Range(-1f, 1f);
+        }
+
+        // solid again towards each hull as soon as the cover is out of it, so a cover torn off in a crash lands on the wreck and not in it
+        private int tries;
+        private void Restore()
+        {
+            bool last = ++tries >= Tries;
+            for (int i = passing.Count - 1; i >= 0; i--)
+            {
+                var (a, b) = passing[i];
+                if (a != null && b != null)
+                {
+                    if (!last && Physics.ComputePenetration(a, a.transform.position, a.transform.rotation, b, b.transform.position, b.transform.rotation, out _, out _)) continue;
+                    Physics.IgnoreCollision(a, b, false);
+                }
+                passing.RemoveAt(i);
+            }
+            if (passing.Count == 0) { CancelInvoke(nameof(Restore)); return; }
+            // a hard landing can press the cover straight back into its place: push again while it lies there
+            var part = GetComponent<UnitPart>(); var ac = part != null ? part.parentUnit as Aircraft : null;
+            if (ac != null && ac.rb != null && part.rb != null && (part.rb.linearVelocity - ac.rb.GetPointVelocity(transform.position)).sqrMagnitude < 4f) Push(part, ac);
+        }
+    }
+
+    // When the aircraft selection screen closes it sets the camera to cut away everything nearer than 1 m, after the cockpit view has asked for 0.2 m.
+    // Stores on the right pylon hang about 1 m from the pilot's eye, so they lost their near side until the view was changed once.
+    [HarmonyPatch(typeof(CameraCockpitState), nameof(CameraCockpitState.UpdateState))]
+    internal static class NearStoresStayWhole
+    {
+        private const float Near = 0.2f;                                       // the game's own cockpit value
+        private static void Prefix(CameraStateManager cam) { if (cam.mainCamera.nearClipPlane > Near && Plugin.IsKiowa(cam.followingUnit as Aircraft)) cam.mainCamera.nearClipPlane = Near; }
     }
 
     // The game's seated crew fit a deeper cabin: in the Kiowa their boots went through the floor and out of the belly. Their legs are held in a pose of
