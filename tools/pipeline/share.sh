@@ -1,0 +1,12 @@
+#!/bin/bash
+# share.sh : rebuild both share/ folders (mod kit, livery template) and their zips from the finished work/ files. The blank paint sheet must be in work/share_src as blank_template.png.
+cd "$(dirname "$0")/../.."; B="/c/Program Files (x86)/Steam/steamapps/common/Blender/blender.exe"; W='C:\Users\user\Desktop\KiowaMod\work'; K=share/OH58D_Kiowa_ModKit; O=share/OH58D_Kiowa_LiveryTemplate; T=work/kit_tmp; mkdir -p $T
+FF=$(which ffmpeg || ls ~/AppData/Local/Microsoft/WinGet/Packages/*FFmpeg*/*/bin/ffmpeg.exe 2>/dev/null | head -1); S=$SECONDS
+for a in skin rotor cockpit pylons mast; do "$FF" -v error -y -i work/tex/${a}_metal.png -filter_complex "[0]format=rgba,split[a][b];[a]alphaextract,negate[r];[b]extractplanes=r[m]" -map "[r]" $K/Textures/${a}_roughness.png -map "[m]" $K/Textures/${a}_metallic.png & done
+cp work/tex/livery_*.png work/tex/{skin,rotor,cockpit,pylons,mast}_normal.png work/tex/{skin,cockpit,mast}_ao.png work/tex/{rotor,cockpit,pylons,mast,rotorblur}_base.png work/tex/interior_simple.png $K/Textures/; cp work/share_src/blank_template.png work/tex/skin_ao.png $K/Livery_Template/; wait
+"$B" -b --python-exit-code 1 -P blender/kkit.py -- "$W" "$(cygpath -w $PWD/$K)" </dev/null 2>&1 | grep -E "^KIT|rror|line [0-9]+,"
+echo "<body style='margin:0;overflow:hidden'>$(cat $K/Livery_Template/uv_guide.svg)</body>" > $T/guide.html
+"/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless=new --disable-gpu --user-data-dir="$(cygpath -w $PWD/$T/edgep)" --default-background-color=00000000 --hide-scrollbars --force-device-scale-factor=1 --window-size=4096,4096 --screenshot="$(cygpath -w $PWD/$K/Livery_Template/uv_guide.png)" "file:///$(cygpath -m $PWD/$T/guide.html)" >/dev/null 2>&1
+cp work/share_src/sight_only.png $K/Livery_Template/; cp work/share_src/sight_only.png $O/; cp work/share_src/blank_template.png $O/Kiowa_skin_base.png; cp $K/Livery_Template/uv_guide.{png,svg} $O/; for m in metallic roughness normal ao; do cp $K/Textures/skin_$m.png $O/Kiowa_skin_$m.png; [ $m != ao ] && cp $K/Textures/mast_$m.png $O/masthead_$m.png; done; cp $K/Textures/livery_*.png $O/Example_Liveries/
+"$B" -b --python-exit-code 1 -P blender/kliv.py -- "$W" "$(cygpath -w $PWD/$O)" </dev/null 2>&1 | grep -E "^LIVKIT|rror|line [0-9]+,"
+cd share; for z in OH58D_Kiowa_ModKit OH58D_Kiowa_LiveryTemplate; do rm -f $z.zip; /c/Windows/System32/tar.exe -a -c -f $z.zip $z & done; wait; ls -la *.zip | cut -c24-; echo "share $((SECONDS-S))s"

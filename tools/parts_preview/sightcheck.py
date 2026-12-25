@@ -1,6 +1,6 @@
 # sweep the ball through its travel: does it touch the fixed column, does the neck ever show through, is the lens where the camera looks
 import bpy, math, numpy as np; from mathutils import Vector, Matrix; from mathutils.bvhtree import BVHTree
-bpy.ops.wm.open_mainfile(filepath=r"C:\Users\user\Desktop\KiowaMod\work\kiowa_kspace.blend"); C=Vector((0,0,4.06)); O={n:bpy.data.objects[n] for n in ("MMS","MMS_yaw","MMS_pitch","MMS_glass")}
+bpy.ops.wm.open_mainfile(filepath=r"C:\Users\user\Desktop\KiowaMod\work\kiowa_kspace.blend"); C=Vector((0,0,3.94)); O={n:bpy.data.objects[n] for n in ("MMS","MMS_yaw","MMS_pitch","MMS_glass")}
 for n,o in O.items(): print("SIGHT",n,"tris",sum(len(p.vertices)-2 for p in o.data.polygons),"origin",tuple(round(x,3) for x in o.location), "uv", bool(o.data.uv_layers), "mat", o.data.materials[0].name)
 def tree(o,M): return BVHTree.FromPolygons([M@(o.matrix_world@v.co) for v in o.data.vertices],[p.vertices[:] for p in o.data.polygons])
 I=Matrix.Identity(4); col=tree(O["MMS"],I); neckv=[O["MMS_yaw"].matrix_world@v.co for v in O["MMS_yaw"].data.vertices]; top=[v for v in neckv if v.z>3.85]; low=[v for v in neckv if v.z<3.705]

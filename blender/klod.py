@@ -86,7 +86,7 @@ for s in "LR":
              ("pylon_%s_lod1" % s, "pylon_" + s, "LOD", [(["pylon_" + s], .3, (), 12, False), (["pylon_" + s], .11, ((0, -1.12, 1.12),), 12, False)]),
              ("skid_%s_lod1" % s, "skid_" + s, "LOD", [(["skid_" + s], .5, (), 12, False)] +
               [(["skid_" + s], .15, ((1, a, b), (2, .15, 9)), 16, False) for a, b in ((1.3, 1.6), (-.3, 0))])]
-SPEC += [("MMS_lod1", "MMS", "LOD", [(["MMS", "MMS_yaw"], .1, ((2, 0, 3.75),), 12, True), (["MMS_pitch"], .5, (), 36, True)])]
+SPEC += [("MMS_lod1", "MMS", "LOD", [(["MMS"], .1, ((2, 0, 3.66),), 14, True), (["MMS_pitch"], .5, (), 48, False)])]
 PIV = dict(K["PIVOT"]); PIV["MMS"] = Vector((0, 0, 3.20))
 
 obs = []; J = {}; dump = []

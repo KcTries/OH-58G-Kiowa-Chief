@@ -56,11 +56,13 @@ public static class KiowaCheck
     {
         var go = Object.Instantiate(prefab); var ac = new SerializedObject(go.GetComponent<Aircraft>());
         List<Renderer> L(string p) { var a = ac.FindProperty(p); return Enumerable.Range(0, a.arraySize).Select(i => a.GetArrayElementAtIndex(i).objectReferenceValue as Renderer).Where(r => r != null).ToList(); }
-        var inside = L("cockpitRenderers"); var outside = L("exteriorRenderers"); var kit = go.GetComponentsInChildren<Renderer>(true).Where(r => r.name == "dash_smokes" || r.name.StartsWith("rack_")).ToList();
+        var inside = L("cockpitRenderers"); var outside = L("exteriorRenderers"); var kit = go.GetComponentsInChildren<Renderer>(true).Where(r => r.name == "dash_smokes" || r.name == "rack_frame").ToList();
+        var guns = go.GetComponentsInChildren<Renderer>(true).Where(r => r.name.StartsWith("rack_rifle_")).ToList();
+        Rep((guns.Count == 2 && guns.All(r => !r.enabled && r.GetComponent<MeshFilter>().sharedMesh.name == "utilityHelo1_troops_F" && r.gameObject.layer == 14) ? "ok   " : "BAD  ") + "rifles: the game's troop mesh, off until the plugin cuts them out");
         void Say(string when, bool fp)
         {
             var wrong = (fp ? outside : inside).Where(r => r.enabled).Concat((fp ? inside : outside).Concat(kit).Where(r => !r.enabled)).Select(r => r.name).Distinct().ToList();
-            Rep((wrong.Count == 0 && kit.Count == 3 ? "ok   " : "BAD  ") + "view " + when + ": grenades, rifles and rack " + (kit.All(r => r.enabled) ? "shown" : "HIDDEN") + (wrong.Count > 0 ? "; wrong: " + string.Join(", ", wrong) : ""));
+            Rep((wrong.Count == 0 && kit.Count == 2 ? "ok   " : "BAD  ") + "view " + when + ": grenades and rack " + (kit.All(r => r.enabled) ? "shown" : "HIDDEN") + (wrong.Count > 0 ? "; wrong: " + string.Join(", ", wrong) : ""));
         }
         void Switch(bool fp) { foreach (var r in inside) r.enabled = fp; foreach (var r in outside) r.enabled = !fp; }
         var worn = new HashSet<Material>(go.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials)); var bare = new HashSet<string>();

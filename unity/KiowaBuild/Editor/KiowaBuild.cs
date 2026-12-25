@@ -553,7 +553,15 @@ public static class KiowaBuild
 
         Guts(cockpit, "cockpit");
         // smoke grenades, rifles and their rack: seen from both views, so they belong in NEITHER list below (the game turns one list on, then the other off: a part in both ends up hidden in first person)
-        foreach (var n in new[] { "dash_smokes", "rack_rifles", "rack_frame" }) AddRenderer(cockpit, n);
+        foreach (var n in new[] { "dash_smokes", "rack_frame" }) AddRenderer(cockpit, n);
+        // the rifles are the game's own model, so they are not in the mod: Blueprinter hands over the Ibis troops' mesh when the game loads, and the plugin
+        // (RackRifles) cuts one rifle out of it. Switched off until then, or eight soldiers would sit in the cabin.
+        var troops = FindPlaceholder<Mesh>("utilityHelo1_troops_F");
+        foreach (var (n, x) in new[] { ("rack_rifle_R", 0.31272f), ("rack_rifle_L", 0.22472f) })
+        {
+            var g = new GameObject(n); g.transform.SetParent(cockpit, false); Place(g.transform, new Vector3(x, -0.56805f, 0.87735f), Quaternion.Euler(0, 180, 0));
+            g.AddComponent<MeshFilter>().sharedMesh = troops; var gr = g.AddComponent<MeshRenderer>(); gr.sharedMaterials = new[] { mats["Kiowa_Rifle"] }; gr.enabled = false;
+        }
 
         // new breakable parts (the vanilla cockpit_R part is the template: no lift, no damage effects of its own)
         var np = new Dictionary<string, Transform>();
@@ -1514,7 +1522,7 @@ public static class KiowaBuild
         body.gameObject.AddComponent<MeshFilter>().sharedMesh = M("MMS");
         body.gameObject.AddComponent<MeshRenderer>().sharedMaterial = mats["Kiowa_Skin"];
         // moving stages, driven by the plugin: mms_yaw turns on the column (local Y), mms_pitch tilts in it (local X)
-        var ballCentre = new Vector3(0f, 0.86f, 0f);
+        var ballCentre = new Vector3(0f, 0.74f, 0f);        // kshape.MMS_C above the mount
         var yaw = new GameObject("mms_yaw").transform; yaw.SetParent(rootGo.transform, false); yaw.localPosition = ballCentre;
         yaw.gameObject.AddComponent<MeshFilter>().sharedMesh = M("MMS_yaw");
         yaw.gameObject.AddComponent<MeshRenderer>().sharedMaterial = mats["Kiowa_Skin"];

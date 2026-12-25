@@ -80,7 +80,7 @@ public static partial class KiowaPlay
         try
         {
             if (!EditorApplication.isPlaying) return;
-            if (Env("KIOWA_CREW")) { CrewTest(); return; } if (Env("KIOWA_AI")) { AITest(); return; } if (Env("KIOWA_TAIL")) { TailTest(); return; } if (Env("KIOWA_DOORS")) { DoorTest(); return; } if (Env("KIOWA_RACKS")) { RackTest(); return; } if (Env("KIOWA_BREAK")) { BreakTest(); return; }
+            if (Env("KIOWA_RIFLES")) { RifleTest(); return; } if (Env("KIOWA_CREW")) { CrewTest(); return; } if (Env("KIOWA_AI")) { AITest(); return; } if (Env("KIOWA_TAIL")) { TailTest(); return; } if (Env("KIOWA_DOORS")) { DoorTest(); return; } if (Env("KIOWA_RACKS")) { RackTest(); return; } if (Env("KIOWA_BREAK")) { BreakTest(); return; }
             if (step == 0)
             {
                 step = 1; Assets(); Level(); Mods(); { var fr = Environment.GetEnvironmentVariable("KIOWA_FPS"); Application.targetFrameRate = string.IsNullOrEmpty(fr) ? 75 : int.Parse(fr); QualitySettings.vSyncCount = 0; Time.maximumDeltaTime = .1f; } Physics.simulationMode = SimulationMode.FixedUpdate; Physics.gravity = new Vector3(0, -9.81f, 0); Physics.defaultMaxAngularSpeed = Env("KIOWA_W50") ? 50 : 14; if (Env("KIOWA_FAR")) { var far = new Vector3(-28416, -640, 17856); var gr = GameObject.Find("ground"); gr.transform.position += far; Base += far; Physics.SyncTransforms(); } Physics.autoSyncTransforms = false; Time.fixedDeltaTime = 1f / 60;

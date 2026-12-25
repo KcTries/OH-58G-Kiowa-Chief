@@ -22,6 +22,7 @@ argv = sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []
 OUT = argv[0] if argv else os.path.join(os.path.dirname(DIR), "work")
 DO_PREVIEW = "--preview" in argv
 DO_EXPORT = "--export" in argv
+if DO_EXPORT and "--new-layout" not in argv: sys.exit("STOP: an export repacks the paint layout and scrambles every livery people have made. Add --new-layout only if that is intended (then run kmms2swap.py after it).")
 H0 = 1.25                      # Unity origin height above ground
 
 # material groups -> export material names

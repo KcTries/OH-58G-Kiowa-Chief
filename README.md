@@ -30,12 +30,12 @@ The scripts use fixed folder paths from the original PC, so they need changing t
 
 ## Not in this repo
 
-- The game's own files, including the rifle model used in the cockpit. The scripts read them from a local export of the game.
+- The game's own files. The scripts read them from a local export of the game. The two rifles in the cockpit are the game's own model: the mod takes them from the game while it loads and ships no copy.
 - Reference photos, renders and backups
 - Built files (`build/`, the DLL)
 
 ## Good to know
 
 - The hidden ID is still `OH58D_Kiowa`, so saved missions and loadouts keep working. Don't change it.
-- The pylon racks and their textures in the mod kit are older than the current ones in game.
+- Never run `build_kiowa.py --export` for a small change: it repacks the paint sheet and breaks every livery made so far.
 - Custom liveries must use the aircraft name `OH-58G Kiowa Chief`.

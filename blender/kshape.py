@@ -143,5 +143,5 @@ TR_HUB = Vector((-0.335, -6.49, 1.965))   # tail rotor hub: out on the left on a
 TR_R = 0.825
 HSTAB = dict(z_le=-3.69, chord=0.62, h=1.66, half_span=1.27)
 
-MMS_C = Vector((0, 0.0, 4.06))
-MMS_R = 0.35
+MMS_C = Vector((0, 0.0, 3.94))        # mast sight: ball centre; the model itself is kmms2.py, put in by kmms2swap.py
+MMS_R = 0.324

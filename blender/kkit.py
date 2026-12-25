@@ -24,7 +24,7 @@ for k in range(4):                                                              
     b = empty("blade_%d_blur" % (k + 1), None, e.matrix_world.copy()); blur.append(b)
     for i in range(4): M = e.matrix_world @ TR((0, 1.229*i, 0)); o = dup("blade_seg%d" % (i + 1), "blade_%d_section_%d" % (k + 1, i + 1)); put(o, prev, M); prev = o; o = dup("blade_seg%d_blur" % (i + 1), "blade_%d_blur_%d" % (k + 1, i + 1)); put(o, b, M); blur.append(o)
 M = D["tailRotorBlades"].matrix_world @ Matrix.Rotation(math.pi/2, 4, 'Z'); par = D["tailrotor"]; bpy.data.objects.remove(D["tailRotorBlades"]); put(dup("tailRotorBlades_mesh", "tailRotorBlades"), par, M); o = dup("tailRotorBlades_blur", "tailRotorBlades_blurdisc"); put(o, None, M); blur.append(o)
-mm = D["mmsMount"]; put(D["MMS"], mm, mm.matrix_world.copy()); put(D["MMS_yaw"], mm, mm.matrix_world @ TR((0, 0, .86))); put(D["MMS_pitch"], D["MMS_yaw"], D["MMS_yaw"].matrix_world.copy()); put(D["MMS_glass"], D["MMS_pitch"], D["MMS_yaw"].matrix_world.copy())
+mm = D["mmsMount"]; put(D["MMS"], mm, mm.matrix_world.copy()); put(D["MMS_yaw"], mm, mm.matrix_world @ TR((0, 0, .74))); put(D["MMS_pitch"], D["MMS_yaw"], D["MMS_yaw"].matrix_world.copy()); put(D["MMS_glass"], D["MMS_pitch"], D["MMS_yaw"].matrix_world.copy())
 J = json.load(open(os.path.join(W, "kiowa_pylons.json"))); at = J["flareAt"]
 with bpy.data.libraries.load(os.path.join(W, "kiowa_pylons.blend")) as (s, d): d.objects = [n for n in s.objects if n.startswith("adapter_")]; racks = d.objects
 with bpy.data.libraries.load(os.path.join(W, "kiowa_mast.blend")) as (s, d): d.objects = [n for n in s.objects if n.startswith("mast_")]; masts = d.objects
@@ -92,13 +92,14 @@ for pi, o in enumerate(sorted(parts, key=lambda o: o.name)):
                 a1, a2 = Vector(q[k]) - Vector(q[0]), Vector(q[k+1]) - Vector(q[0]); e1, e2 = v[k] - v[0], v[k+1] - v[0]; s = abs(a1.x*a2.y - a1.y*a2.x)/2; ar += s; cx += s*(q[0][0] + q[k][0] + q[k+1][0])/3; cy += s*(q[0][1] + q[k][1] + q[k+1][1])/3; G = e1.dot(e1), e1.dot(e2), e2.dot(e2); dt = G[0]*G[2] - G[1]**2; nn += e1.cross(e2)
                 if dt < 1e-14: continue
                 for n, d in (('FWD', Vector((0, 1, 0))), ('UP', Vector((0, 0, 1)))): b1, b2 = d.dot(e1), d.dot(e2); g[n] += s*(a1*((b1*G[2] - b2*G[1])/dt) + a2*((b2*G[0] - b1*G[1])/dt))
-        if ar < 2500: continue
+        sm = o.name.startswith("MMS")                       # the sight is many small pieces: short names, smaller letters allowed
+        if ar < (350 if sm else 2500): continue
         w, h = max(xs) - min(xs), max(ys) - min(ys); cx /= ar; cy /= ar; nn.normalize(); side = ""
         if not o.name.endswith(("_L", "_R")) : side = " right" if nn.x > .6 else " left" if nn.x < -.6 else " top" if nn.z > .6 else " underside" if nn.z < -.6 else " front" if nn.y > .6 else " back" if nn.y < -.6 else ""
         elif abs(nn.z) > .6: side = " top" if nn.z > 0 else " underside"
         elif abs(nn.x) > .6 and o.name.startswith("door"): side = " outside" if nn.x*(1 if o.name.endswith("_R") else -1) > 0 else " inside"
-        t = NICE.get(o.name, o.name) + side; rot = h > 1.6*w; long_, sh = (h, w) if rot else (w, h); fsz = min(long_*.92/(.62*len(t)), sh*.55, 54)
-        if fsz < 9: continue
+        t = NICE.get(o.name, o.name) + side; rot = h > 1.6*w; t = {"MMS": "COLUMN", "MMS_yaw": "NECK"}.get(o.name, "SIGHT") if sm else t; long_, sh = (h, w) if rot else (w, h); fsz = min(long_*.92/(.62*len(t)), sh*.55, 54)
+        if fsz < (5.5 if sm else 9): continue
         lab.append('<g transform="translate(%.0f %.0f)%s" ><text text-anchor="middle" dominant-baseline="central" font-family="Arial" font-weight="700" font-size="%.1f" fill="#fff" stroke="#000" stroke-width="%.1f" paint-order="stroke">%s</text></g>' % (cx, cy, " rotate(-90)" if rot else "", fsz, fsz*.16, t))
         n = 'FWD' if g['FWD'].length >= .55*g['UP'].length else 'UP'; v = g[n]
         if v.length > 0 and sh > 60: v = v.normalized(); l = min(90, sh*.3); off = Vector((-v.y, v.x))*(fsz*.9 if abs(v.x if not rot else v.y) > .5 else 0) + v*(fsz*.9 if abs(v.x if not rot else v.y) <= .5 else 0); a = Vector((cx, cy)) + off; b = a + v*l; c = Vector((-v.y, v.x))*l*.16; tip = b + v*l*.28; f2 = max(11, min(24, l*.3)); tx = tip + v*f2*1.1; lab.append('<path d="M%.0f %.0fL%.0f %.0fM%.0f %.0fL%.0f %.0fL%.0f %.0fZ" fill="#ffe000" stroke="#ffe000" stroke-width="4"/><text x="%.0f" y="%.0f" text-anchor="middle" dominant-baseline="central" font-family="Arial" font-weight="700" font-size="%.0f" fill="#ffe000" stroke="#000" stroke-width="3" paint-order="stroke">%s</text>' % (*a, *b, *(b + c), *(b - c), *tip, *tx, f2, n))

@@ -19,7 +19,7 @@ namespace KiowaMod
     public sealed class Plugin : BaseUnityPlugin
     {
         public const string Guid = "kiowa.oh58d";
-        public const string Version = "1.0.0";
+        public const string Version = "1.0.1";
         public const string JsonKey = "OH58D_Kiowa";
         internal static ManualLogSource Log;
 
@@ -185,6 +185,48 @@ namespace KiowaMod
         }
     }
 
+    // The two rifles between the seats are the game's own: the Ibis troops carry them. The mod ships no copy; Blueprinter puts the troops' mesh in the rack
+    // when the game loads, switched off, and this copies one rifle out of it. All eight soldiers and their gear are a single mesh, so the rifle is known
+    // by its place in the triangle list. If a game update changes that mesh, the rack stays empty.
+    internal static class RackRifles
+    {
+        private const int Vertices = 53874, Indices = 180276;
+        private static readonly (int first, int count)[] rifle = { (10212, 6), (27525, 195), (27762, 72), (27852, 840), (28710, 474), (177246, 114) };
+        private static Mesh cut; private static bool tried;
+
+        internal static void Fit(Aircraft a)
+        {
+            foreach (var mf in a.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (!mf.name.StartsWith("rack_rifle_") || mf.sharedMesh == null) continue;
+                if (!tried) { tried = true; try { cut = Cut(mf.sharedMesh); } catch (Exception e) { Plugin.Log?.LogWarning("Rack rifles left out: " + e.Message); } }
+                if (cut == null) continue;
+                mf.sharedMesh = cut; mf.GetComponent<MeshRenderer>().enabled = true;
+            }
+        }
+
+        // the game keeps this mesh on the graphics card only, so it is read back from there, once
+        private static Mesh Cut(Mesh troops)
+        {
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return null;      // dedicated server: nobody looks
+            long indices = 0; if (troops != null) for (int i = 0; i < troops.subMeshCount; i++) indices += troops.GetIndexCount(i);
+            if (troops == null || troops.vertexCount != Vertices || indices != Indices || troops.vertexBufferCount != 1 || troops.indexFormat != UnityEngine.Rendering.IndexFormat.UInt16) throw new InvalidOperationException("the game's troop model has changed");
+            int size = troops.GetVertexBufferStride(0); var from = new byte[Vertices * size]; var list = new ushort[Indices];
+            using (var b = troops.GetVertexBuffer(0)) b.GetData(from);
+            using (var b = troops.GetIndexBuffer()) b.GetData(list);
+            var place = new Dictionary<int, ushort>(); var points = new List<byte>(); var corners = new List<ushort>();
+            foreach (var (first, count) in rifle) for (int i = first; i < first + count; i++)
+            {
+                int v = list[i];
+                if (!place.TryGetValue(v, out ushort k)) { place[v] = k = (ushort)place.Count; for (int c = 0; c < size; c++) points.Add(from[v * size + c]); }
+                corners.Add(k);
+            }
+            var m = new Mesh { name = "Kiowa_RackRifle" };
+            m.SetVertexBufferParams(place.Count, troops.GetVertexAttributes()); m.SetVertexBufferData(points, 0, 0, points.Count);
+            m.SetTriangles(corners, 0); m.RecalculateBounds(); m.UploadMeshData(true); return m;
+        }
+    }
+
     // The HUD pieces come from the Chicane, once for the flat HUD and once for the 3D one. What follows gives both the Kiowa's own numbers.
     // Skids have no gear to show, but the Gear key is the Kiowa's master arm: "gear down" locks the weapons, "gear up" frees them. So the wheel
     // icon becomes a Master Arm symbol: a solid missile over ARM when the trigger is live, a struck-out one over SAFE when it is not (blinking
@@ -341,7 +383,7 @@ namespace KiowaMod
     internal static class FitTipLights
     {
         private static readonly AccessTools.FieldRef<NavLights, Aircraft> aircraftRef = AccessTools.FieldRefAccess<NavLights, Aircraft>("aircraft");
-        private static void Postfix(NavLights __instance) { var a = aircraftRef(__instance); if (!Plugin.IsKiowa(a)) return; SeeThrough.Restore(a); __instance.gameObject.AddComponent<TipLights>().Fit(a, __instance); }
+        private static void Postfix(NavLights __instance) { var a = aircraftRef(__instance); if (!Plugin.IsKiowa(a)) return; SeeThrough.Restore(a); RackRifles.Fit(a); __instance.gameObject.AddComponent<TipLights>().Fit(a, __instance); }
     }
 
     internal sealed class TipLights : MonoBehaviour

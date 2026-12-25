@@ -165,26 +165,31 @@ for s in (1, -1):
     for dh in (0.012, -0.014): t = np.flatnonzero((np.abs(X - s*(H['half_span'] + 0.006)) < 0.004) & (np.hypot(Y - H['z_le'] + 0.215*H['chord'], Z - H['h'] + 0.016 - dh) < 0.0058)); DARK[t] = 1.0
 log("tail", dict(stats))
 # ---- mast sight: shell seams, rivet rows, column bands
-MT = bvh_of(["MMS", "MMS_yaw", "MMS_pitch"]); C0 = Vector((0, 0, 4.06)); mms = np.isin(PART, [pid(n) for n in ("MMS", "MMS_yaw", "MMS_pitch")])
-def sdir(a, e): a, e = math.radians(a), math.radians(e); return Vector((math.sin(a)*math.cos(e), math.cos(a)*math.cos(e), math.sin(e)))
-def sph(az, e0, e1, n=160): return cast([(C0 + d*1.2, -d) for d in (sdir(az, e) for e in np.linspace(e0, e1, n))], MT)      # azimuth from the nose, elevation
-def lat(el, a0, a1, n=400): return cast([(C0 + d*1.2, -d) for d in (sdir(a, el) for a in np.linspace(a0, a1, n))], MT)
-for az in (56, 180, 304): seam(sph(az, -46, 62)); row(sph(az + 2.4, -46, 62), 0.036, r=0.0038, tree=MT)
-for az in (128, 232): row(sph(az, -46, 62), 0.036, r=0.0038, tree=MT)
-seam(lat(62, 0, 360)); row(lat(59.5, 0, 360), 0.036, r=0.0038, tree=MT); seam(lat(-46, 40, 320)); row(lat(-43.5, 40, 320), 0.036, r=0.0038, tree=MT); row(sph(0, 40, 60), 0.03, tree=MT)
-nr = Vector((0, math.cos(math.radians(22)), math.sin(math.radians(22)))); u_ = Vector((1, 0, 0)); w_ = nr.cross(u_)
-for o in (0.026, -0.026): row(cast([(C0 + (u_*math.cos(a) + w_*math.sin(a))*1.2 + nr*o, -(u_*math.cos(a) + w_*math.sin(a))) for a in np.linspace(0, 2*math.pi, 700)], MT), 0.036, r=0.0038, tree=MT)
-for z in (3.33, 3.45, 3.56, 3.665): row(cast([((math.cos(a), math.sin(a), z), (-math.cos(a), -math.sin(a), 0)) for a in np.linspace(0, 2*math.pi, 500)], MT), 0.026, r=0.0042, tree=MT)
-for a in (0.9, 0.9 + math.pi): joint(cast([((math.cos(a), math.sin(a), z), (-math.cos(a), -math.sin(a), 0)) for z in np.linspace(3.31, 3.68, 130)], MT), 0.026, 0.010, tree=MT)
-# fasteners of the flank fairings, the turning ring, the column cover and the base flange; bands round the column
-_c, _r = kshape.MMS_C, kshape.MMS_R; _b = _c.z - _r; _zt, _zb = _b - 0.02, 3.30; pts = []
-for s in (1, -1):
-    for dz in (-0.12, -0.06, 0.0, 0.06, 0.12):
-        for dy in (-0.095, 0.095): yy = -0.115 + dy; p = _c + Vector((s*math.sqrt(_r*_r - yy*yy - dz*dz), yy, dz)); pts.append((p, (p - _c).normalized()))
-rivets(pts, 0.0072, h=0.0036); cy_ = lambda r, z, k, o=0.0: [(Vector((r*math.cos(a), r*math.sin(a), z)), Vector((math.cos(a), math.sin(a), 0))) for a in [2*math.pi*(i + o)/k for i in range(k)]]
-rivets(cy_(0.116, _b - 0.019, 8, .5), 0.0060, h=0.0030); rivets([(Vector((0.160*math.cos(a), 0.160*math.sin(a), 3.235)), Vector((0, 0, 1))) for a in [2*math.pi*k/16 for k in range(16)]], 0.0085, h=0.0040)
-_d = Vector((math.cos(math.radians(225)), math.sin(math.radians(225)), 0)); rivets(circle(Vector((0, 0, _zt + (_zb - _zt)*0.45)) + _d*0.114, _d, 0.036, 6), 0.0062, h=0.0030)
-for f_ in (0.25, 0.62): t = np.flatnonzero(mms & (np.abs(Z - _zt - (_zb - _zt)*f_) < 0.013) & (np.hypot(X, Y) < 0.112)); HGT[t] += 0.0030*ss(0.0098, 0.0080, np.abs(Z[t] - _zt - (_zb - _zt)*f_))
+import kmms2
+MT = bvh_of(["MMS", "MMS_yaw", "MMS_pitch"]); C0 = kshape.MMS_C; mms = np.isin(PART, [pid(n) for n in ("MMS", "MMS_yaw", "MMS_pitch")]); MB = bvh_of(["MMS_pitch"]); MCOL = bvh_of(["MMS"])
+def ray_(d, tree=None): d = Vector(d).normalized(); return (C0 + d*1.2, -d)
+_b0 = kmms2.BASE; _sm = kmms2.SEAM; _u = Vector((1, 0, 0)); _w = _sm.cross(_u); RS_ = 0.0056                     # rivet radius: about two texels here
+def hoop(off, a0=0, a1=360, n=900): return cast([ray_((_u*math.cos(a) + _w*math.sin(a)) + _sm*(off/kmms2.R)) for a in np.linspace(math.radians(a0), math.radians(a1), n)], MB)
+# the lapped joint between the front and rear shells: a flat strip with an edge line on both sides and one row of screws (photos: about 6 cm apart)
+_dp = np.abs(((P - np.array(C0))@np.array(_sm))); _t = np.flatnonzero((PART == pid("MMS_pitch")) & (_dp < 0.016) & (np.linalg.norm(P - np.array(C0), axis=1) > 0.30)); HGT[_t] += 0.0022*ss(0.0135, 0.0115, _dp[_t])
+seam(hoop(-0.0135), w=0.0030, depth=0.0012, strength=0.9); row(hoop(0), 0.058, r=RS_, h=0.0026, tree=MB)
+# the rear shell is two halves and a middle strip that carries the humps: rivet lines up the back, one round the lower rim
+for x_ in (0.021, -0.021, 0.188, -0.188): row(cast([(C0 + Vector((x_, -1.2*math.cos(e), 1.2*math.sin(e))), Vector((0, math.cos(e), -math.sin(e)))) for e in np.linspace(math.radians(-24), math.radians(41), 200)], MB), 0.036, r=0.0046, h=0.0018, tree=MB)
+# front shell: a faint moulding line over the crown, four plugs beside the small window
+seam(cast([ray_((math.sin(a)*math.cos(math.radians(42)), math.cos(a)*math.cos(math.radians(42)), math.sin(math.radians(42)))) for a in np.linspace(math.radians(-88), math.radians(88), 500)], MB), w=0.0026, depth=0.0006, strength=0.22)
+rivets([(h[0], h[1]) for h in (MB.ray_cast(*ray_((math.sin(math.radians(a))*math.cos(math.radians(e)), math.cos(math.radians(a))*math.cos(math.radians(e)), math.sin(math.radians(e))))) for a, e in ((44, 30), (47, 34), (41, 34), (44, 26))) if h[0]], 0.0050, h=0.0016)
+# window rims: a line round the glass and the screws of the retaining ring
+for L_ in kmms2.LENS:
+    c_, n_, s_ = kmms2.frame(L_); c_ = c_ + C0; k_ = 8 if L_[4] < .08 else 12; up_ = Vector((0, 0, 1)); rr_ = (L_[4] + L_[5] - kmms2.EDGE)/2
+    rivets([(c_ + s_*rr_*math.cos(a) + up_*rr_*math.sin(a), n_) for a in [2*math.pi*(q + .5)/k_ for q in range(k_)]], RS_, h=0.0028)
+    _q = P - np.array(c_); _r = np.linalg.norm(_q - np.outer(_q@np.array(n_), np.array(n_)), axis=1); _t = np.flatnonzero(mms & (np.abs(_q@np.array(n_)) < 0.016) & (_r < L_[4] + 0.006)); DARK[_t] = np.maximum(DARK[_t], 0.90*ss(L_[4] + 0.0045, L_[4] + 0.001, _r[_t]))      # sealant
+# column: rivet rows up four sides, ring of bolts on the foot, screws round the can's ring and the rear cover
+col_ = lambda a, z0, z1: cast([((math.cos(a), math.sin(a), z), (-math.cos(a), -math.sin(a), 0)) for z in np.linspace(z0, z1, 200)], MCOL)
+for a in (45, 135, 225, 315): row(col_(math.radians(a), _b0 + .065, _b0 + .44), 0.034, r=0.0046, h=0.0018, tree=MCOL)
+seam(cast([((math.cos(a), math.sin(a), _b0 + .056), (-math.cos(a), -math.sin(a), 0)) for a in np.linspace(0, 2*math.pi, 500)], MCOL), w=0.0028, strength=0.6)
+rivets([(Vector((0.139*math.cos(a), 0.139*math.sin(a), _b0 + .020)), Vector((0, 0, 1))) for a in [2*math.pi*(q + .5)/18 for q in range(18)]], 0.0075, h=0.0040)
+rivets([(Vector((0.0625*math.cos(a), 0.119, _b0 + .205 + 0.0625*math.sin(a))), Vector((0, 1, 0))) for a in [2*math.pi*(q + .5)/8 for q in range(8)]], 0.0050, h=0.0022)
+rivets([(Vector((0.036*math.cos(a), -0.1105, _b0 + .205 + 0.036*math.sin(a))), Vector((0, -1, 0))) for a in [2*math.pi*(q + .5)/6 for q in range(6)]], 0.0050, h=0.0022)
 log("mast sight", dict(stats))
 
 # ------------------------------------------------------------------ weathering masks
@@ -343,7 +348,7 @@ CAMO = dict(ink="575c38", level=0.0, soft=0.075)
 BLOBS = [  # centre x, y, h and half-sizes (m); + x is the right side
     (.15, 2.95, 1.15, .55, .55, .34), (.70, 1.10, 1.02, .45, .52, .62), (.60, -1.30, 1.42, .50, .74, .46), (.35, -.10, .58, .55, .55, .26), (.35, .95, 2.24, .55, .42, .30), (.25, -1.75, 2.42, .55, .50, .42),
     (-.70, .35, 1.28, .45, .80, .50), (-.50, -1.95, 1.20, .50, .52, .46), (-.42, -.85, 2.30, .36, .50, .32), (-.62, 2.30, .80, .45, .50, .34), (0, -5.05, 1.70, .45, .58, .50),
-    (1.00, -4.0, 1.65, .32, .50, .20), (-.62, -3.95, 1.65, .30, .42, .20), (.17, -6.80, 2.72, .20, .42, .36), (.17, -6.55, 1.45, .25, .46, .38), (.20, .12, 4.20, .30, .34, .22), (-.24, -.16, 3.92, .26, .30, .20)]
+    (1.00, -4.0, 1.65, .32, .50, .20), (-.62, -3.95, 1.65, .30, .42, .20), (.17, -6.80, 2.72, .20, .42, .36), (.17, -6.55, 1.45, .25, .46, .38), (.20, .12, 4.10, .30, .34, .20), (-.24, -.16, 3.80, .26, .30, .18)]
 def camo_field(Q):
     w1 = [noise((Q*2.3 + o_).astype(np.float32), 61 + i_) - 0.5 for i_, o_ in enumerate((3, 17, 29))]; w2 = [noise((Q*6.1 + o_).astype(np.float32), 71 + i_) - 0.5 for i_, o_ in enumerate((5, 13, 41))]
     q = Q + 0.46*np.stack(w1, 1) + 0.15*np.stack(w2, 1); tot = np.zeros(len(Q), np.float32)                           # the wobble makes loose hand-sprayed outlines out of the ellipsoids
@@ -380,6 +385,11 @@ for name in WANT:
         m = REG == r
         if m.any(): col[m] = lin(h_)*(1 - 0.55*grime[m][:, None])*(1 + 0.25*(n_big[m][:, None] - 0.5))
     over(gear*0.55*HALO*(1 - RIV), (0.0015, 0.0015, 0.0015)); over(gear*RIV*0.30, lin("4a4a46")); over(gear*gdust*0.45, lin("5f523a")); over(gwear*0.85, lin("83827b"))
-    pl = np.flatnonzero(mms & (np.abs(X - 0.10) < 0.036) & (np.abs(Z - 3.945) < 0.016) & (Y > 0.26) & (N[:, 1] > 0.8)); col[pl] = lin("b9b6a4"); ln = pl[np.sin(Z[pl]*900) > 0.45]; col[ln] = lin("4a4a44")      # data plate on the sight
+    # plates: laser warning on the sight's chin (red head, white field with print), two data plates on the front of the column
+    for x0, z0, w2, h2, tree_, head in ((-0.036, C0.z - 0.160, 0.036, 0.024, "MMS_pitch", True), (0.0, _b0 + .088, 0.026, 0.0135, "MMS", False), (0.0, _b0 + .312, 0.020, 0.0125, "MMS", False)):
+        zc = z0; pl = np.flatnonzero((PART == pid(tree_)) & (np.abs(X - x0) < w2) & (np.abs(Z - zc) < h2) & (Y > 0) & (N[:, 1] > 0.3)); v_ = (Z[pl] - zc)/h2; q_ = np.abs(X[pl] - x0)/w2; col[pl] = lin("b9b6a4")*(1 - 0.25*n_big[pl][:, None]); 
+        if head: col[pl[v_ > 0.30]] = lin("8e1f16")
+        ln = pl[(np.abs(v_ - (0.62 if head else 0.55)) < 0.13) & (q_ < 0.62)]; col[ln] = lin("d8d5c6") if head else lin("3c3c38")
+        for y_ in ((-0.02, -0.36, -0.68) if head else (0.0, -0.55)): ln = pl[(np.abs(v_ - y_) < 0.10) & (q_ < 0.80) & (np.sin(X[pl]*1500 + y_*9) > -0.55)]; col[ln] = lin("3c3c38")
     image(col.astype(np.float32), name, False)
 log("DONE", stats)
