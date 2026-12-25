@@ -19,7 +19,7 @@ namespace KiowaMod
     public sealed class Plugin : BaseUnityPlugin
     {
         public const string Guid = "kiowa.oh58d";
-        public const string Version = "0.2.2";
+        public const string Version = "1.0.0";
         public const string JsonKey = "OH58D_Kiowa";
         internal static ManualLogSource Log;
 

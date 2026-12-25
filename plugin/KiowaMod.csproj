@@ -1,7 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
-    <AssemblyName>OH58G_KiowaChief</AssemblyName>
+    <!-- The version is written once, in Plugin.cs; the aircraft package, the DLL's name and its file details take it from there. -->
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\Plugin.cs')), 'Version = "([0-9.]+)"').Groups[1].Value)</Version>
+    <AssemblyName>KCT_OH58G_KiowaChief-$(Version)</AssemblyName>
+    <Product>OH-58G Kiowa Chief</Product>
     <RootNamespace>KiowaMod</RootNamespace>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
@@ -11,7 +14,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Blueprinter loads .nobp resources embedded in loaded assemblies. -->
-    <EmbeddedResource Include="..\build\OH-58G Kiowa Chief_0.1.0.nobp" LogicalName="OH58D_Kiowa_0.1.0.nobp" />
+    <EmbeddedResource Include="..\build\OH-58G Kiowa Chief_$(Version).nobp" LogicalName="OH58D_Kiowa_$(Version).nobp" />
     <EmbeddedResource Include="hud\master_arm.png" LogicalName="master_arm.png" />
     <EmbeddedResource Include="hud\master_safe.png" LogicalName="master_safe.png" />
   </ItemGroup>

@@ -17,7 +17,8 @@ public static class KiowaBuild
     const string Work = @"C:\Users\user\Desktop\KiowaMod\work";
     const string OutDir = @"C:\Users\user\Desktop\KiowaMod\build";
     const string JsonKey = "OH58D_Kiowa";
-    const string Version = "0.1.0";
+    // the version is written once, in the plugin
+    static string Version => System.Text.RegularExpressions.Regex.Match(File.ReadAllText(@"C:\Users\user\Desktop\KiowaMod\plugin\Plugin.cs"), "Version = \"([0-9.]+)\"").Groups[1].Value;
     const float GroundY = -1.25f;          // ground plane in prefab space (root sits 1.25 m above it)
 
     static void Log(string s) => Debug.Log("[Kiowa] " + s);

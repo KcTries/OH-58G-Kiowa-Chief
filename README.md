@@ -7,8 +7,8 @@ A flyable scout helicopter for Nuclear Option, for both factions. Based on the B
 - 16 flares in two buckets
 - Four liveries: BDF Army, BDF Navy, PALA black, PALA desert
 
-Needs BepInEx and Blueprinter 2.2.0. The mod is one file: put `OH58G_KiowaChief.dll` in `BepInEx/plugins`.
-If an older `OH58D_Kiowa.dll` is there, remove it first.
+Needs BepInEx and Blueprinter 2.2.0. The mod is one file: put `KCT_OH58G_KiowaChief-<version>.dll` in `BepInEx/plugins`.
+Remove any older Kiowa DLL first (`OH58G_KiowaChief.dll`, `OH58D_Kiowa.dll` or an earlier version number).
 
 ## Folders
 
