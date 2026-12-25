@@ -234,7 +234,7 @@ def empties_spec(pivots):
     E["helmetCamPoint"] = ("Kiowa", EYE[1].copy())
     E["cockpitViewPoint"] = ("cockpit", EYE[1].copy())
     E["targetCamNose"] = ("nose", Vector((0, 3.30, 0.80)))
-    E["landingCam"] = ("cockpit", Vector((0, -5.0, 3.2)))
+    E["landingCam"] = ("cockpit", Vector((0, -2.5, 1.0)))      # under the root of the tail boom (skin at 1.39 there)
     E["TacScreenAudioSource"] = ("cockpit", Vector((0.33, 2.05, 1.13)))
     for i in range(4):
         a = math.pi/4 + math.pi/2*i

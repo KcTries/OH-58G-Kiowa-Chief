@@ -571,7 +571,7 @@ public static class KiowaBuild
         Place(nose, W("targetCamNose"));
         camFwd.localPosition = Vector3.zero; camFwd.localRotation = Quaternion.identity;
         var landCam = nose.Find("landingCam");
-        landCam.position = W("landingCam");
+        landCam.position = W("targetCamNose") + new Vector3(0, .2f, -5.8f); landCam.localEulerAngles = new Vector3(32f, 0f, 0f);      // under the root of the tail boom, looking forward and down past both skids
         var camRear = nose.Find("targetCamRear");
         camRear.position = W("targetCamNose") + new Vector3(0, 0, -12.4f);
         Set(nose.GetComponent<TargetCam>(), so => O(so, "attachedPart", P(np["nose"])));
@@ -1460,6 +1460,7 @@ public static class KiowaBuild
     static WeaponMount OwnMount(string key, string title, GameObject go, WeaponMount like, int ammo, float times)
     {
         int n = go.GetComponentsInChildren<MountedMissile>(true).Length; if (n != ammo) throw new Exception(key + " has " + n + " missiles, wanted " + ammo);
+        foreach (var t in go.GetComponentsInChildren<Transform>(true)) if (t.Cast<Transform>().GroupBy(c => c.name).Any(g => g.Count() > 1)) throw new Exception(key + ": parts with the same name under " + t.name + ", Blueprinter would only fill the first");
         go.name = key; var prefab = PrefabUtility.SaveAsPrefabAsset(go, Mod + "/" + key + ".prefab"); Object.DestroyImmediate(go);
         var m = Object.Instantiate(like); m.name = key; m.jsonKey = key; m.prefab = prefab; m.mountName = title; m.ammo = ammo;
         m.mass *= times; m.emptyMass *= times; m.emptyCost *= times; m.drag *= times; m.emptyDrag *= times; m.RCS *= times; m.emptyRCS *= times;
@@ -1467,9 +1468,12 @@ public static class KiowaBuild
     }
     static void BuildPairs()
     {
-        // eight AT-145: two of the four-tube launchers side by side
+        // Eight AT-145: two of the four-tube launchers side by side, laid out like the Knockout's. Blueprinter hands the game's data back by name path and
+        // only finds the first of two parts with the same name. The game's launcher has two missiles called "atgm", so every missile gets its own name here;
+        // otherwise the second one arrives without weapon data and the loadout screen stops on it. The livery colour is only read from the top object.
         var quad = FindPlaceholder<WeaponMount>("ATGM1_quad"); var go = new GameObject("octo") { layer = quad.prefab.layer };
-        foreach (float x in new[] { -.19f, .19f }) { var q = Object.Instantiate(quad.prefab, go.transform); q.name = x < 0 ? "launcher_L" : "launcher_R"; q.transform.localPosition = new Vector3(x, 0, 0); q.transform.localRotation = Quaternion.identity; }
+        foreach (float x in new[] { -.19f, .19f }) { var q = Object.Instantiate(quad.prefab, go.transform); q.name = x < 0 ? "launcher_L" : "launcher_R"; q.transform.localPosition = new Vector3(x, 0, 0); q.transform.localRotation = Quaternion.identity; int i = 0; foreach (var w in q.GetComponentsInChildren<MountedMissile>(true)) w.name = "atgm_0" + ++i; foreach (var c in q.GetComponentsInChildren<ColorableMount>(true)) Object.DestroyImmediate(c); }
+        var tint = new SerializedObject(go.AddComponent<ColorableMount>()); var list = tint.FindProperty("colorableRenderers"); list.arraySize = go.transform.childCount; for (int i = 0; i < list.arraySize; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = go.transform.GetChild(i).GetComponent<MeshRenderer>(); tint.ApplyModifiedPropertiesWithoutUndo();
         atgmOcto = OwnMount("Kiowa_ATGM1_octo", "AT-145 x8", go, quad, 8, 2f);
         // two Lynchpin pods: the three-pod rack without its lowest pod
         var three = FindPlaceholder<WeaponMount>("RocketPod1_triple"); go = Object.Instantiate(three.prefab);
@@ -1490,7 +1494,7 @@ public static class KiowaBuild
         info.name = "Kiowa_MMS_info";
         info.weaponName = "Mast-Mounted Sight";
         info.shortName = "MMS";
-        info.description = "Stabilised thermal / TV sight and laser designator above the rotor. Spots targets out to 20 km and adds four laser markers, all from behind cover.";
+        info.description = "Stabilized optical system and laser designator mounted atop the rotor. Carries some of the world's most advanced optical technology and can spot targets out to 20 km. Adds 4 laser markers to designate targets for laser-guided weapons or artillery while remaining mostly behind cover.";
         info = SaveAsset(info, Mod + "/Kiowa_MMS_info.asset");
 
         var rootGo = new GameObject("Kiowa_MMS");
@@ -1568,7 +1572,7 @@ public static class KiowaBuild
     {
         var radome = FindPlaceholder<WeaponMount>("Radome1");
         var info = Object.Instantiate(radome.info); info.name = "Kiowa_MMR_info"; info.weaponName = "Mast-Mounted Radar"; info.shortName = "MMR";
-        info.description = "Medium-power search radar above the rotor. Sweeps the full 360 degrees and spots aircraft and missiles out to about 40 km. Using it gives the Kiowa away to radar warning receivers.";
+        info.description = "A medium-power air-search radar mounted atop the rotor. Searches 360 degrees out to 40 km to spot aircraft and weapons. Use of EMCON in contested airspace is recommended.";
         info = SaveAsset(info, Mod + "/Kiowa_MMR_info.asset");
         return MastHead("Kiowa_MMR", "mast_radar", "Mast-Mounted Radar", info.description, 0.8f, 110f, 0.467f, 0.02f, go =>
         {
@@ -1588,7 +1592,7 @@ public static class KiowaBuild
     static WeaponMount BuildMastJammer()
     {
         var pod = FindPlaceholder<WeaponMount>("ECMPod1");
-        return MastHead("Kiowa_MMJ", "mast_jammer", "Mast-Mounted Jammer", "All-round self-protection jammer above the rotor. Defeats radar-guided missiles like the ECM Pod, and leaves both weapon pylons free.", pod.emptyCost, 95f, 0.353f, 0.012f, go =>
+        return MastHead("Kiowa_MMJ", "mast_jammer", "Mast-Mounted Jammer", "A wideband self-defense jammer mounted atop the rotor. Assists in defeating radar-guided munitions when used in conjunction with terrain masking or notching.", pod.emptyCost, 95f, 0.353f, 0.012f, go =>
         {
             var j = go.AddComponent<RadarJammer>(); EditorUtility.CopySerialized(pod.prefab.GetComponentInChildren<RadarJammer>(true), j); Set(j, so => O(so, "aircraft", null));
         }, m => { m.countermeasure = true; m.ammo = pod.ammo; });
@@ -1644,7 +1648,7 @@ public static class KiowaBuild
             S(so, "WorkshopTag", "OH-58G Kiowa Chief");
             S(so, "unitName", "OH-58G Kiowa Chief");
             S(so, "code", "OH-58G");
-            S(so, "description", "The OH-58G Kiowa Chief is a single-engine armed scout helicopter. Its mast-mounted sight lets the two-man crew find and laser-designate targets while the airframe stays hidden behind terrain, and its two weapon pylons carry guns, rockets or guided missiles.");
+            S(so, "description", "The OH-58G Kiowa Chief is a single-engine armed scout and light attack helicopter. Built on a century-old Bell 206 airframe that first entered US Army service in 1969, it is packed to the brim with new technology such as an upgraded engine, modular mast attachments and new-age optics. The Kiowa Chief thrives in low-threat environments, where its advanced sensors pick out targets for stronger airframes or artillery to destroy.");
             F(so, "length", 12.85f);
             F(so, "width", 10.67f);
             F(so, "height", 3.93f);
