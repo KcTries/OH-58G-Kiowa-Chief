@@ -8,9 +8,16 @@ SkinTemplateKiowa.fbx   painted shell only, same layout as the Revoker template
 
 Kiowa_skin_base.png     PAINT THIS ONE: 4096 x 4096, grey with dirt and panel wear, no markings
 uv_guide.png / .svg     see-through overlay: part names, outlines, arrows to the nose (FWD) or up
+sight_only.png          just the mast sight's pieces in grey, the rest transparent
 Kiowa_skin_*.png        normal, metallic, roughness, soft shadows (for the preview, no need to edit)
 masthead_*.png          preview textures of the radar and jammer
 Example_Liveries        the four finished liveries, on the same sheet
+
+MAST SIGHT CHANGED (December 2026)
+  This folder has the remodelled mast sight, for mod version 1.0.1 and later. Version 1.0.0
+  still has the old sight. The aircraft's own part of the sheet is exactly the same as before,
+  so older liveries keep working; only the sight's small area needs repainting.
+  To update an older livery: put sight_only.png on top of it as a layer, recolour it to match.
 
 HOW TO
   1. Import SkinTemplateKiowa.fbx in Blender. Keep the PNGs next to it.
