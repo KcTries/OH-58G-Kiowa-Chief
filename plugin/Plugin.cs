@@ -6,6 +6,7 @@ using BepInEx.Logging;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.UI;
+using NuclearOption.SavedMission;
 using NuclearOption.UIStyleSystem;
 using TMPro;
 using NuclearOption.PhysicalHUD;
@@ -19,7 +20,7 @@ namespace KiowaMod
     public sealed class Plugin : BaseUnityPlugin
     {
         public const string Guid = "kiowa.oh58d";
-        public const string Version = "1.0.1";
+        public const string Version = "1.0.2";
         public const string JsonKey = "OH58D_Kiowa";
         internal static ManualLogSource Log;
 
@@ -175,6 +176,8 @@ namespace KiowaMod
             foreach (var blade in a.GetComponentsInChildren<SwashRotor>(true)) foreach (var m in TipLights.MaterialsOf(blade)) Fix(m, seen);
             foreach (var fan in a.GetComponentsInChildren<DuctedFan>(true)) foreach (var m in TipLights.MaterialsOf(fan)) Fix(m, seen);
         }
+        // a red copy of a lit rotor material, drawn in the same place
+        internal static Material Red(Material m) { var c = new Material(m) { name = m.name }; Fix(c, new HashSet<Material>()); c.renderQueue = m.renderQueue; c.name = m.name + "_red"; var was = m.GetColor("_EmissionColor"); c.SetColor("_EmissionColor", new Color(8f, .02f, .01f) * (was.g / 11.984f)); return c; }
         private static void Fix(Material m, HashSet<Material> seen)
         {
             if (m == null || !seen.Add(m) || !places.TryGetValue(m.name.Replace(" (Instance)", ""), out int place) || m.renderQueue == place) return;
@@ -376,14 +379,60 @@ namespace KiowaMod
         }
     }
 
-    // Green lights in the blade tips of both rotors, lit only while the nav lights are. The game draws a rotor with one of two materials (blades
+    // What AI-flown Kiowas carry: the user's seven loads (2026-12-27), one picked at random by the game. They are put together here, out of the pylon lists of the aircraft
+    // itself, because Blueprinter cannot carry a loadout: a slot is a value, it would write the weapon into a copy. The default load has the same problem and is mended too.
+    [HarmonyPatch(typeof(AircraftParameters), nameof(AircraftParameters.GetRandomStandardLoadout))]
+    internal static class AiLoadouts
+    {
+        private const float Fuel = .4f; private const string Sight = "Kiowa_MMS", Radar = "Kiowa_MMR"; private static bool tried;
+        private static readonly string[] places = { "Left Pylon", "Right Pylon", "Left End Pylon", "Right End Pylon", "Mast" };
+        private static readonly string[] usual = { "AGM1_double_compact", "AGM1_double_compact", null, null, Sight };
+        private static readonly (string name, string[] load)[] loads =
+        {
+            ("Scout", new[] { "AGM_scanner1_double_compact", "AGM1_double_compact", "IRMS1_single", "IRMS1_single", Sight }),
+            ("Tank Hunter", new[] { "Kiowa_ATGM1_octo", "Kiowa_ATGM1_octo", "AGM1_single", "AGM1_single", Sight }),
+            ("Missile Strike", new[] { "AGM1_quad", "AGM1_quad", "IRMS1_single", "IRMS1_single", Sight }),
+            ("Rocket Attack", new[] { "Kiowa_RocketPod1_double", "Kiowa_RocketPod1_double", "IRMS1_single", "IRMS1_single", Sight }),
+            ("Close Support", new[] { "gunpod_20mm", "RocketPod1_single", "IRMS1_single", "IRMS1_single", Sight }),
+            ("Heavy Strike", new[] { "AGM_heavy_single", "AGM_heavy_single", "AGM1_single", "AGM1_single", Sight }),
+            ("Air Patrol", new[] { "Kiowa_AAM3_double", "Kiowa_AAM3_double", "IRMS1_single", "IRMS1_single", Radar }),
+        };
+
+        private static void Prefix(AircraftParameters __instance, AircraftDefinition definition) { if (!tried && definition != null && definition.jsonKey == Plugin.JsonKey) Fill(__instance, definition.unitPrefab.GetComponent<Aircraft>().weaponManager.hardpointSets); }
+        internal static void Fit(Aircraft a) { if (!tried) Fill(a.definition.aircraftParameters, a.weaponManager.hardpointSets); }
+
+        private static void Fill(AircraftParameters p, HardpointSet[] sets)
+        {
+            tried = true; var done = new List<StandardLoadout>();
+            foreach (var (name, load) in loads) try { done.Add(new StandardLoadout { Name = name, FuelRatio = Fuel, loadout = Make(sets, load) }); } catch (Exception e) { Plugin.Log?.LogWarning("AI loadout " + name + " left out: " + e.Message); }
+            p.StandardLoadouts = done.ToArray();
+            try { p.DefaultPlayerLoadout = Make(sets, usual); } catch (Exception e) { Plugin.Log?.LogWarning("Default loadout left as it is: " + e.Message); }
+            Plugin.Log?.LogInfo(done.Count + " AI loadouts ready");
+        }
+
+        private static Loadout Make(HardpointSet[] sets, string[] load)
+        {
+            var mounts = new List<Loadout.Mount>();
+            for (int i = 0; i < sets.Length; i++)
+            {
+                if (i >= places.Length || sets[i].name != places[i]) throw new InvalidOperationException("no weapon place for " + sets[i].name);
+                var w = load[i] == null ? null : sets[i].weaponOptions.Find(o => o != null && o.jsonKey == load[i]);
+                if (load[i] != null && w == null) throw new InvalidOperationException(load[i] + " is not offered at " + places[i]);
+                mounts.Add(new Loadout.Mount(w));
+            }
+            if (mounts.Count != load.Length) throw new InvalidOperationException("a weapon place is missing");
+            return new Loadout(mounts);
+        }
+    }
+
+    // Lights in the blade tips of both rotors, lit only while the nav lights are: green, or red when she flies for PALA. The game draws a rotor with one of two materials (blades
     // standing still or turning slowly, and the blur); this hands it glowing twins of both, which the prefab carries on the hidden "tipLights"
     // object, and takes them back when the lights go out. A blade section that has been shot off goes dark.
     [HarmonyPatch(typeof(NavLights), "Awake")]
     internal static class FitTipLights
     {
         private static readonly AccessTools.FieldRef<NavLights, Aircraft> aircraftRef = AccessTools.FieldRefAccess<NavLights, Aircraft>("aircraft");
-        private static void Postfix(NavLights __instance) { var a = aircraftRef(__instance); if (!Plugin.IsKiowa(a)) return; SeeThrough.Restore(a); RackRifles.Fit(a); __instance.gameObject.AddComponent<TipLights>().Fit(a, __instance); }
+        private static void Postfix(NavLights __instance) { var a = aircraftRef(__instance); if (!Plugin.IsKiowa(a)) return; SeeThrough.Restore(a); RackRifles.Fit(a); AiLoadouts.Fit(a); __instance.gameObject.AddComponent<TipLights>().Fit(a, __instance); }
     }
 
     internal sealed class TipLights : MonoBehaviour
@@ -407,14 +456,17 @@ namespace KiowaMod
         private readonly List<GameObject> glows = new List<GameObject>();
         private DuctedFan tail;
         private Material tailSlow, tailFast;
-        private Material[] lit;                                        // main slow, main fast, tail slow, tail fast
-        private bool on;
+        private Material[] lit;                                        // main slow, main fast, tail slow, tail fast: the set in use
+        private Material[] green; private static Material[] red;       // the red set is shared by all Kiowas
+        private Aircraft aircraft; private bool on, pala;
 
         internal void Fit(Aircraft aircraft, NavLights lights)
         {
+            this.aircraft = aircraft;
             var carrier = aircraft.transform.Find("tipLights");
             lit = carrier != null ? carrier.GetComponent<MeshRenderer>().sharedMaterials : null;
             if (lit == null || lit.Length != 4 || Array.Exists(lit, m => m == null)) { Plugin.Log.LogWarning("Rotor-tip light materials not found: blade tips stay dark."); enabled = false; return; }
+            green = lit;
             foreach (var lamp in (Array)lampsF.GetValue(lights)) foreach (var g in (GameObject[])glowF.GetValue(lamp)) if (g != null) glows.Add(g);
             foreach (var blade in aircraft.GetComponentsInChildren<SwashRotor>(true))
             {
@@ -430,8 +482,17 @@ namespace KiowaMod
         {
             bool want = false;
             foreach (var g in glows) if (g != null && g.activeSelf) { want = true; break; }
-            if (want != on) { on = want; foreach (var t in tips) Show(t, on); ShowTail(on); }
+            bool painted = Side();                                     // the game sets the side a moment after she appears
+            if (want != on || painted) { on = want; foreach (var t in tips) Show(t, on); ShowTail(on); }
             if (on) foreach (var t in tips) if (!t.dark && (bool)detachedF.GetValue(t.segment)) { Show(t, false); t.dark = true; }
+        }
+
+        private bool Side()
+        {
+            var hq = aircraft != null ? aircraft.NetworkHQ : null; bool p = hq != null && hq.faction != null && hq.faction.factionName == "Primeva";      // the game's name for PALA
+            if (p == pala) return false;
+            if (p && (red == null || Array.Exists(red, m => m == null))) red = Array.ConvertAll(green, SeeThrough.Red);
+            pala = p; lit = p ? red : green; return true;
         }
 
         private void Show(Tip t, bool light)

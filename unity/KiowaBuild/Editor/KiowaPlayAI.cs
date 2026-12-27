@@ -51,6 +51,23 @@ public static partial class KiowaPlay
         foreach (var q in ac.weaponManager.hardpointSets) foreach (var z in q.hardpoints) if (z.mount.WeaponMount != null) sb.AppendLine("  " + q.name + " " + z.mount.WeaponMount.mountName + " " + z.mount.WeaponMount.mass + " kg");
         var s = new FlyState { ground = ground, complex = complex, nobody = nobody, take = new AIHeloTakeoffState() }; ac.pilots[0].SwitchState(s); ai.Add((name, s, ac)); sb.AppendLine(name + ": mass " + ac.partLookup.Where(p => p != null).Sum(p => p.mass).ToString("0") + " inertia " + ac.rb.inertiaTensor.ToString("0") + " maxRPM " + ((HeloControlsFilter)ac.GetControlsFilter()).GetRotorShaft().GetMaxRPM().ToString("0"));
     }
+    // blade tip lights of both rotors: right colour for each side, dark with the nav lights off
+    static Aircraft lampAc; static int lampStep = -1, lampFrame; static readonly (bool on, string side)[] lampSteps = { (false, null), (true, null), (true, "Primeva"), (true, "Boscali"), (true, "Primeva"), (false, "Primeva"), (true, "Primeva"), (true, null) };
+    static bool Lamps()
+    {
+        if (Time.frameCount < lampFrame) return false;
+        if (lampStep >= 0)
+        {
+            var (on, side) = lampSteps[lampStep]; var got = new List<string>(); bool ok = true; var bl = new List<Material>();
+            foreach (var b in lampAc.GetComponentsInChildren<SwashRotor>(true)) { var sg = (Array)Fi(b, "segments").GetValue(b); var s = sg.GetValue(sg.Length - 1); bl.Add((Material)Fi(s, "slowMaterial").GetValue(s)); bl.Add((Material)Fi(s, "fastMaterial").GetValue(s)); bl.Add(((Renderer)Fi(s, "meshRenderer").GetValue(s)).sharedMaterial); }
+            foreach (var f in lampAc.GetComponentsInChildren<DuctedFan>(true)) if (Fi(f, "meshRenderer").GetValue(f) as Renderer is Renderer r && r != null) { bl.Add((Material)Fi(f, "slowMaterial").GetValue(f)); bl.Add((Material)Fi(f, "fastMaterial").GetValue(f)); bl.Add(r.sharedMaterial); }
+            foreach (var m in bl.Distinct()) { bool lit = m.name.Contains("Lit"); var c = lit ? m.GetColor("_EmissionColor") : Color.black; string col = !lit ? "dark" : c.r > c.g * 50 ? "red" : c.g > c.r * 50 ? "green" : "odd"; if (col != (!on ? "dark" : side == "Primeva" ? "red" : "green")) ok = false; if (lit && m.name.Contains("Blur") && m.renderQueue != 3000) ok = false; got.Add(m.name + " " + col + " q" + m.renderQueue); }
+            sb.AppendLine((ok && bl.Count >= 9 ? "ok   " : "BAD  ") + "tip lights " + (on ? "on" : "off") + ", side " + (side ?? "none") + ", " + bl.Count + " places: " + string.Join(", ", got));
+        }
+        if (++lampStep >= lampSteps.Length) { Object.Destroy(lampAc.gameObject); lampAc = null; return true; }
+        var (o, n) = lampSteps[lampStep]; var nl = lampAc.GetComponentInChildren<NavLights>(true); foreach (var l in (Array)Fi(nl, "navLights").GetValue(nl)) foreach (var g in (GameObject[])Fi(l, "objects").GetValue(l)) if (g != null) g.SetActive(o);
+        FactionHQ hq = null; if (n != null) { var h = new GameObject("hq"); h.SetActive(false); hq = h.AddComponent<FactionHQ>(); hq.faction = ScriptableObject.CreateInstance<Faction>(); hq.faction.factionName = n; } try { lampAc.NetworkHQ = hq; } catch (Exception e) { sb.AppendLine("setting the side: " + e.GetType().Name + " " + e.Message); } lampFrame = Time.frameCount + 4; return false;
+    }
     static void AITest()
     {
         if (!aiUp)
@@ -59,6 +76,13 @@ public static partial class KiowaPlay
             var gr = GameObject.Find("ground"); gr.transform.localScale = new Vector3(20000, 1, 20000); var o = new GameObject("datum"); Datum.SetOrigin(o.transform); Physics.SyncTransforms();
             if (Env("KIOWA_AISPLIT")) { var kk = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Blueprinter/Mods/OH58D_Kiowa/OH58D_Kiowa.prefab"); realLayers = false; SpawnAI("L15 bare", kk, true, true, 0, false); SpawnAI("L15 arms", kk, true, true); realLayers = true; SpawnAI("real bare", kk, true, true, 0, false); SpawnAI("real arms", kk, true, true); aiT0 = Time.time - 94; return; }
             const string N = "Assets/Blueprinter/_donotship/GameObject/"; var k = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Blueprinter/Mods/OH58D_Kiowa/OH58D_Kiowa.prefab"); var h = AssetDatabase.LoadAssetAtPath<GameObject>(N + "AttackHelo1_PLACEHOLDER.prefab");
+            if (Env("KIOWA_AILOADS"))
+            {
+                // the plugin fills the list when the game asks for a loadout, exactly as in the game; every one of them then takes off and flies
+                var pr = k.GetComponent<Aircraft>().GetAircraftParameters(); var df = (AircraftDefinition)k.GetComponent<Aircraft>().definition; sb.AppendLine("loadouts before: " + pr.StandardLoadouts.Length); try { pr.GetRandomStandardLoadout(df, null); } catch (Exception e) { sb.AppendLine("asking for one without a side: " + e.GetType().Name); } sb.AppendLine("loadouts after: " + pr.StandardLoadouts.Length + ", default: " + string.Join(" / ", pr.DefaultPlayerLoadout.mounts.Select(m => m.WeaponMount == null ? "-" : m.WeaponMount.mountName)));
+                foreach (var l in pr.StandardLoadouts) { fuel = l.FuelRatio; SpawnAI("Kiowa " + l.Name, k, true, true, 0, true, null, l.loadout.mounts.Select(m => m.WeaponMount == null ? "" : m.WeaponMount.name.Replace("_PLACEHOLDER", "")).ToArray()); }
+                lampAc = Object.Instantiate(k, Base + new Vector3(0, 300, -900), Quaternion.identity).GetComponent<Aircraft>(); lampAc.networked = false; lampAc.enabled = false; foreach (var b in lampAc.GetComponentsInChildren<Rigidbody>()) b.isKinematic = true; aiT0 = Time.time - 20; return;
+            }
             if (Env("KIOWA_AILOP")) { fuel = 1; foreach (var m in new[] { "Rocket2_4Pod", "AGM_heavy_single", "Kiowa_RocketPod1_double" }) for (int side = 0; side < 2; side++) for (int gd = 0; gd < 2; gd++) SpawnAI("Kiowa " + m + " + AGM-48 tip on one side only (" + side + "), " + (gd == 1 ? "ground" : "air"), k, gd == 1, true, gd == 1 ? 0 : 30, true, null, side == 0 ? new[] { m, "", "AGM1_single", "", "" } : new[] { "", m, "", "AGM1_single", "" });
                 SpawnAI("Kiowa heaviest, ground", k, true, true, 0, true, null, new[] { "Rocket2_4Pod", "Rocket2_4Pod", "AGM1_single", "AGM1_single", "Kiowa_MMR" }); return; }
             if (Env("KIOWA_AINEW")) { fuel = 1; foreach (var m in new[] { "AGM1_quad", "AGM_heavy_single", "Kiowa_ATGM1_octo", "Kiowa_RocketPod1_double", "Kiowa_AAM3_double", "IRMS1_triple", "AAM1_single" }) SpawnAI("Kiowa " + m + " both, ground", k, true, true, 0, true, null, new[] { m, m, "AGM1_single", "AGM1_single", "Kiowa_MMS" });
@@ -69,6 +93,7 @@ public static partial class KiowaPlay
             SpawnAI("Chicane air", h, false, true, 30, false); SpawnAI("Chicane air simple", h, false, false, 30, false); SpawnAI("Chicane ground", h, true, true, 0, false);
             aiT0 = Time.time; return;
         }
+        if (lampAc != null && !Lamps()) return;
         if (Time.time - aiT0 < 100 && ai.Any(a => !a.s.dead)) return;
         foreach (var a in ai) sb.AppendLine("\nAI " + (a.s.dead ? "FAILED " : "flew   ") + a.name + ": lowest rotor speed " + a.s.minRpm.ToString("0.00") + ", fastest yaw " + (a.s.maxYaw * 57.3f).ToString("0") + " deg/s, spinning " + a.s.spinTime.ToString("0.0") + " s, most tilt " + a.s.maxTilt.ToString("0") + a.s.log); Finish(0);
     }
